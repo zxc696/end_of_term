@@ -1,0 +1,52 @@
+<launch>
+    <arg name="model" default="$(env TURTLEBOT3_MODEL)" doc="model type [burger, waffle, waffle_pi]"/>
+    <arg name="map_file" default="$(find turtlebot3_navigation)/maps/map.yaml"/>
+    <arg name="open_rviz" default="true"/>
+    <arg name="move_forward_only" default="false"/>
+  
+    <include file="$(find finial_pkg)/launch/myhouse.launch" />
+    
+    <node name="map_server" pkg="map_server" type="map_server" 
+        args="$(find finial_pkg)/map/myhouse.yaml" output="screen" />
+        
+    <include file="$(find finial_pkg)/launch/amcl.launch"/>
+
+    <include file="$(find finial_pkg)/launch/move_base.launch">
+        <arg name="model" value="$(arg model)" />
+        <arg name="move_forward_only" value="$(arg move_forward_only)"/>
+    </include>
+        
+    <param name="robot_description" command="$(find xacro)/xacro $(find turtlebot3_description)/urdf/turtlebot3_$(arg model).urdf.xacro" />
+    <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" output="screen" />
+    
+    <node name="multi_goal_navigation" pkg="finial_pkg" type="multi_goal_navigation" output="screen" />
+
+    <group ns="robot_2">
+        <param name="tf_prefix" value="robot_2" />
+        
+        <node name="spawn_urdf" pkg="gazebo_ros" type="spawn_model" 
+              args="-urdf -model robot_2 -x -2.5 -y 0.5 -z 0.0 -param /robot_description -robot_namespace robot_2" />
+
+        <node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" output="screen">
+            <param name="publish_frequency" type="double" value="50.0" />
+        </node>
+        
+        <node pkg="tf2_ros" type="static_transform_publisher" name="map_to_r2_odom" 
+              args="-0.5 0.5 0 0 0 0 map robot_2/odom" />
+
+        <node pkg="finial_pkg" type="tf_follower" name="follower_node" output="screen">
+            <param name="my_frame" value="robot_2/base_footprint" />
+            <param name="leader_frame" value="base_footprint" />
+            <param name="max_speed" value="1.5" />
+            <param name="scan_topic" value="scan" />     <param name="cmd_vel_topic" value="cmd_vel" />
+        </node>
+    </group>
+
+    <group if="$(arg open_rviz)"> 
+        <node pkg="rviz" type="rviz" name="rviz" required="true"
+          args="-d $(find turtlebot3_navigation)/rviz/turtlebot3_navigation.rviz"/>
+    </group>
+
+    <include file="$(find open_html)/launch/html.launch" />
+  
+</launch>

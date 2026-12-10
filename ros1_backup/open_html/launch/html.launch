@@ -1,0 +1,12 @@
+<launch>
+  <!-- Web UI HTTP Server -->
+  <node pkg="open_html"
+        type="http_server_node.py"
+        name="web_ui_server"
+        output="screen"
+        args="--port 8080 --bind 127.0.0.1 --dir $(find open_html)/web" />
+
+  <!-- rosbridge websocket (你的既有設定) -->
+  <include file="$(find rosbridge_server)/launch/rosbridge_websocket.launch" />
+</launch>
+

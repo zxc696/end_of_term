@@ -1,0 +1,42 @@
+<launch>
+	<arg name="model" default="$(env TURTLEBOT3_MODEL)" doc="model type [burger, waffle, waffle_pi]"/>
+	<arg name="map_file" default="$(find turtlebot3_navigation)/maps/map.yaml"/>
+	<arg name="open_rviz" default="true"/>
+	<arg name="move_forward_only" default="false"/>
+  
+	<!--Step1. Start up Gazebo turtlebot3_world -->
+	<include file="$(find finial_pkg)/launch/myhouse.launch" />
+	
+	<!--Step2. Start up map server and idenity with house_map.yaml -->
+	<node name="map_server" pkg="map_server" type="map_server" 
+		args="$(find finial_pkg)/map/myhouse.yaml" output="screen" />
+		
+	<!-- AMCL -->
+	<include file="$(find finial_pkg)/launch/amcl.launch"/>
+
+	<!-- move_base -->
+  	<include file="$(find finial_pkg)/launch/move_base.launch">
+    	<arg name="model" value="$(arg model)" />
+    	<arg name="move_forward_only" value="$(arg move_forward_only)"/>
+  	</include>
+		
+	<!--Step3. Running with wall_follower node -->
+	<!-- <include file="$(find finial_pkg)/launch/turtlebot3_teleop_key.launch"/> -->
+	
+	<!--Step4. Start with robot_state_publisher -->
+	<param name="robot_description" command="$(find xacro)/xacro $(find turtlebot3_description)/urdf/turtlebot3_waffle.urdf.xacro" />
+	<node name="robot_state_publisher" pkg="robot_state_publisher" type="robot_state_publisher" output="screen" />
+	
+	<!--Step5. TF (map -> odom) -->
+	<node pkg="tf2_ros" type="static_transform_publisher" name="map_to_odom" args="0 0 0 0 0 0 map odom" />
+	
+	<!--Step6. Call Rviz -->
+	<!-- rviz -->
+  	<group if="$(arg open_rviz)"> 
+    	<node pkg="rviz" type="rviz" name="rviz" required="true"
+          args="-d $(find turtlebot3_navigation)/rviz/turtlebot3_navigation.rviz"/>
+  	</group>
+  
+  <node name="multi_goal_navigation" pkg="finial_pkg" type="multi_goal_navigation" output="screen" />
+</launch>
+

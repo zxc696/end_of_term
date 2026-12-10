@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>End of Term | ROS2 Robot Dashboard</title>
+  <script src="js/roslib.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-border: #334155;
+      --accent: #0d9488;
+      --accent-light: #14b8a6;
+      --orange: #f97316;
+      --cyan: #06b6d4;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #eab308;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans TC", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(90deg, #0f766e, #0e7490);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+    }
+    header h1 { font-size: 1.25rem; letter-spacing: 0.5px; }
+    header .sub { font-size: 0.82rem; opacity: 0.9; }
+    .conn-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+    .conn-bar input {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255,255,255,0.25);
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      width: 210px;
+      font-size: 0.82rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid #22c55e; }
+    .badge.err { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+    .badge.info { background: rgba(20, 184, 166, 0.22); color: #5eead4; border: 1px solid #14b8a6; }
+    .badge.warn { background: rgba(234, 179, 8, 0.22); color: #fde047; border: 1px solid #eab308; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(380px, 1.45fr) minmax(340px, 1fr);
+      gap: 16px;
+      padding: 16px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #5eead4;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 8px;
+    }
+    .map-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 460px;
+      background: #0b1220;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #mapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .map-hint {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 0.84rem;
+    }
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat-box .lbl { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+    .stat-box .val { font-weight: 700; font-size: 0.92rem; }
+    .status-msg {
+      background: #0f172a;
+      border-left: 3px solid var(--accent-light);
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 0.83rem;
+      color: #cbd5e1;
+    }
+
+    button {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #475569; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.primary { background: var(--accent); border-color: var(--accent-light); }
+    button.primary:hover { background: var(--accent-light); color: #042f2e; }
+    button.active-mode { background: #0d9488; border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94,234,212,0.3); }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+    button.danger:hover { background: #dc2626; }
+    button.orange { background: #c2410c; border-color: #f97316; }
+    button.orange:hover { background: #ea580c; }
+
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .algo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .algo-lbl {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .room-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 9px 6px;
+      gap: 2px;
+    }
+    .room-btn .rnum { font-size: 0.9rem; font-weight: 700; color: #5eead4; }
+    .room-btn .rname { font-size: 0.72rem; color: #cbd5e1; font-weight: 400; }
+    .room-btn.active-room {
+      background: rgba(13, 148, 136, 0.35);
+      border-color: #2dd4bf;
+    }
+    .room-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .teleop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 6px;
+    }
+    .dpad button { padding: 0; font-size: 1rem; }
+    .dpad .empty { visibility: hidden; }
+    .follower-ctrl {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-box {
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px;
+      height: 115px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ROBOT DASHBOARD | end_of_term</h1>
+      <div class="sub">ROS2 Humble · Modified House SLAM · AMCL · Nav2 (A* / DWB / Pure Pursuit) · Multi-Robot Leader–Follower</div>
+    </div>
+    <div class="conn-bar">
+      <input id="wsUrl" type="text" value="" />
+      <button id="reconnectBtn" class="primary">Reconnect</button>
+      <span id="connBadge" class="badge err">Disconnected</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left: Interactive Map Canvas -->
+    <section class="card">
+      <div class="card-title">
+        <span>即時環境地圖與機器人狀態 (Live Map &amp; Trajectory)</span>
+        <span id="mapMeta" style="font-size:0.78rem; color:#94a3b8; font-weight:400;">Waiting for /map ...</span>
+      </div>
+      <div class="map-wrap">
+        <canvas id="mapCanvas" width="760" height="540"></canvas>
+        <div class="map-hint">提示：可直接點擊地圖上的房間標記 (R1~R9) 發送導航指令</div>
+      </div>
+      <div class="legend">
+        <span><i class="dot" style="background:#f97316;"></i>Leader (Robot 1 / AMCL)</span>
+        <span><i class="dot" style="background:#06b6d4;"></i>Follower (Robot 2)</span>
+        <span><i class="dot" style="background:#22c55e;"></i>Patrol (Robot 3 / 雙向交會)</span>
+        <span><i class="dot" style="background:#14b8a6;"></i>Global Path (/plan)</span>
+        <span><i class="dot" style="background:#eab308;"></i>Rooms 1~9 Targets</span>
+      </div>
+    </section>
+
+    <!-- Right: Status, Mode, Rooms, Teleop -->
+    <div class="right-col">
+      <!-- Live Status -->
+      <section class="card">
+        <div class="card-title">
+          <span>執行狀態監控 (Execution Telemetry)</span>
+          <span id="stateBadge" class="badge info">IDLE</span>
+        </div>
+        <div class="status-grid">
+          <div class="stat-box">
+            <div class="lbl">目前模式 / 演算法</div>
+            <div class="val" id="valMode">AUTO · AStar + DWB</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">目標房間 / 剩餘距離</div>
+            <div class="val" id="valTarget">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Leader 座標 (x, y, yaw)</div>
+            <div class="val" id="valLeader">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">Follower (R2) 座標 / 距 Leader</div>
+            <div class="val" id="valFollower">--</div>
+          </div>
+          <div class="stat-box" style="grid-column: span 2;">
+            <div class="lbl">Patrol (R3) 自主繞路與雙向交會狀態</div>
+            <div class="val" id="valPatrol">Waiting for /robot_3/odom ...</div>
+          </div>
+        </div>
+        <div class="status-msg" id="valMessage">Waiting for ROS2 status on /end_of_term/status ...</div>
+      </section>
+
+      <!-- Mode Switcher -->
+      <section class="card">
+        <div class="card-title"><span>模式切換 (Control Mode)</span></div>
+        <div class="mode-row">
+          <button id="btnModeAuto" class="active-mode" onclick="sendMode('o')">AUTO 導航</button>
+          <button id="btnModeTeleop" onclick="sendMode('t')">TELEOP 手動</button>
+          <button id="btnModeWall" onclick="sendMode('v')">WALL 避障</button>
+          <button class="danger" onclick="sendMode('x')">STOP 急停</button>
+        </div>
+      </section>
+
+      <!-- Live Nav2 Algorithm Switcher (Slide 08: A* / DWB / Pure Pursuit in one launch) -->
+      <section class="card">
+        <div class="card-title">
+          <span>導航演算法即時切換 (Live Nav2 Algorithms)</span>
+          <span id="algoBadge" class="badge info">AStar + DWB</span>
+        </div>
+        <div>
+          <div class="algo-lbl">區域控制器 (Local Controller — 即時生效免重啟)</div>
+          <div class="algo-grid">
+            <button id="btnCtrlDwb" class="active-mode" onclick="selectController('DWB')">DWB 動態避障</button>
+            <button id="btnCtrlRpp" onclick="selectController('PurePursuit')">Regulated Pure Pursuit</button>
+          </div>
+        </div>
+        <div>
+          <div class="algo-lbl">全域路徑規劃 (Global Planner)</div>
+          <div class="algo-grid">
+            <button id="btnPlanAstar" class="active-mode" onclick="selectPlanner('AStar')">A* 啟發式規劃</button>
+            <button id="btnPlanDijkstra" onclick="selectPlanner('Dijkstra')">Dijkstra 最短路徑</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Room Buttons -->
+      <section class="card">
+        <div class="card-title"><span>房間導航指令 (Room Navigation 1~9)</span></div>
+        <div class="room-grid" id="roomGrid"></div>
+        <div class="room-actions">
+          <button class="orange" onclick="sendRoom(0)">巡檢模式 (Patrol Tour)</button>
+          <button class="danger" onclick="sendMode('c')">取消導航 (Cancel Goal)</button>
+        </div>
+      </section>
+
+      <!-- Teleop & Multi-Robot Controls -->
+      <section class="card">
+        <div class="card-title">
+          <span>手動鍵盤控制與多機器人互動 (Teleop &amp; Multi-Robot)</span>
+          <span id="kbBadge" class="badge info">鍵盤 WASD / 方向鍵就緒</span>
+        </div>
+        <div class="teleop-row">
+          <div class="dpad">
+            <button class="empty"></button>
+            <button id="btnKeyUp" onmousedown="startTeleop(0.22, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0.22, 0)" ontouchend="stopTeleop()">▲<br><span style="font-size:0.65rem;">W</span></button>
+            <button class="empty"></button>
+            <button id="btnKeyLeft" onmousedown="startTeleop(0, 0.85)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, 0.85)" ontouchend="stopTeleop()">◀<br><span style="font-size:0.65rem;">A</span></button>
+            <button class="danger" onclick="emergencyStopTeleop()">■</button>
+            <button id="btnKeyRight" onmousedown="startTeleop(0, -0.85)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, -0.85)" ontouchend="stopTeleop()">▶<br><span style="font-size:0.65rem;">D</span></button>
+            <button class="empty"></button>
+            <button id="btnKeyDown" onmousedown="startTeleop(-0.18, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(-0.18, 0)" ontouchend="stopTeleop()">▼<br><span style="font-size:0.65rem;">S</span></button>
+            <button class="empty"></button>
+          </div>
+          <div class="follower-ctrl">
+            <button id="btnFollowerToggle" class="primary" onclick="toggleFollower()">Robot 2 跟隨：開啟 (ON)</button>
+            <button id="btnPatrolToggle" class="primary" onclick="togglePatrol()">Robot 3 巡航交會：開啟 (ON)</button>
+            <div style="font-size:0.75rem; color:#94a3b8;">直接按鍵盤 <b>WASD / ↑↓←→</b> 即可移動（自動切換 TELEOP），按 <b>Space</b> 急停。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Event Log -->
+      <section class="card">
+        <div class="card-title"><span>系統事件紀錄 (Event Log)</span></div>
+        <div class="log-box" id="logBox"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const ROOMS = [
+      { id: 1, name: '左下儲藏室', x: -6.30, y: -2.20 },
+      { id: 2, name: '左上臥室',   x: -6.10, y:  3.00 },
+      { id: 3, name: '客廳北側',   x: -2.60, y:  4.00 },
+      { id: 4, name: '右上大廳',   x:  6.30, y:  2.00 },
+      { id: 5, name: '中央書房',   x:  1.10, y:  3.20 },
+      { id: 6, name: '右下餐廳',   x:  5.80, y: -1.30 },
+      { id: 7, name: '東南庭院',   x:  2.80, y: -2.80 },
+      { id: 8, name: '西南庭院',   x: -2.20, y: -3.60 },
+      { id: 9, name: '客廳起點',   x: -3.00, y:  1.00 },
+    ];
+
+    let ros = null;
+    let modeTopic = null;
+    let roomTopic = null;
+    let cmdVelTopic = null;
+    let followerEnableTopic = null;
+    let patrolEnableTopic = null;
+    let controllerSelTopic = null;
+    let plannerSelTopic = null;
+
+    let activeController = 'DWB';
+    let activePlanner = 'AStar';
+    let currentMode = 'AUTO';
+
+    let mapData = null;
+    let mapOffscreen = null;
+    let mapTransform = null;
+    let leaderPose = null;
+    let followerPose = null;
+    let patrolPose = null;
+    let patrolStatus = null;
+    let globalPlan = [];
+    let activeRoomId = -1;
+    let followerEnabled = true;
+    let patrolEnabled = true;
+    let teleopInterval = null;
+    const pressedKeys = new Set();
+    let kbTeleopInterval = null;
+
+    const canvas = document.getElementById('mapCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function addLog(msg) {
+      const box = document.getElementById('logBox');
+      const ts = new Date().toLocaleTimeString();
+      box.innerHTML = `[${ts}] ${msg}<br>` + box.innerHTML;
+    }
+
+    function buildRoomButtons() {
+      const grid = document.getElementById('roomGrid');
+      grid.innerHTML = '';
+      ROOMS.forEach(r => {
+        const btn = document.createElement('button');
+        btn.className = 'room-btn';
+        btn.id = `room-btn-${r.id}`;
+        btn.innerHTML = `<span class="rnum">ROOM ${r.id}</span><span class="rname">${r.name}</span>`;
+        btn.onclick = () => sendRoom(r.id);
+        grid.appendChild(btn);
+      });
+    }
+
+    function quatToYaw(q) {
+      return Math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    }
+
+    function connectRos() {
+      if (ros) {
+        try { ros.close(); } catch (_) {}
+      }
+      const url = document.getElementById('wsUrl').value.trim();
+      const badge = document.getElementById('connBadge');
+      badge.className = 'badge warn';
+      badge.textContent = 'Connecting...';
+
+      ros = new ROSLIB.Ros({ url });
+
+      ros.on('connection', () => {
+        badge.className = 'badge ok';
+        badge.textContent = 'Connected';
+        addLog(`Connected to ROSBridge at ${url}`);
+        setupTopics();
+      });
+
+      ros.on('error', () => {
+        badge.className = 'badge err';
+        badge.textContent = 'Error';
+        addLog('ROSBridge connection error.');
+      });
+
+      ros.on('close', () => {
+        badge.className = 'badge err';
+        badge.textContent = 'Disconnected';
+        addLog('ROSBridge connection closed.');
+      });
+    }
+
+    function setupTopics() {
+      modeTopic = new ROSLIB.Topic({
+        ros, name: '/mode', messageType: 'std_msgs/msg/String'
+      });
+      roomTopic = new ROSLIB.Topic({
+        ros, name: '/room_num', messageType: 'std_msgs/msg/Int32'
+      });
+      cmdVelTopic = new ROSLIB.Topic({
+        ros, name: '/cmd_vel', messageType: 'geometry_msgs/msg/Twist'
+      });
+      followerEnableTopic = new ROSLIB.Topic({
+        ros, name: '/robot_2/follow_enable', messageType: 'std_msgs/msg/Bool'
+      });
+      patrolEnableTopic = new ROSLIB.Topic({
+        ros, name: '/robot_3/patrol_enable', messageType: 'std_msgs/msg/Bool'
+      });
+      controllerSelTopic = new ROSLIB.Topic({
+        ros, name: '/end_of_term/select_controller', messageType: 'std_msgs/msg/String'
+      });
+      plannerSelTopic = new ROSLIB.Topic({
+        ros, name: '/end_of_term/select_planner', messageType: 'std_msgs/msg/String'
+      });
+
+      // Subscribe to occupancy grid map
+      const mapSub = new ROSLIB.Topic({
+        ros, name: '/map', messageType: 'nav_msgs/msg/OccupancyGrid', throttle_rate: 1000
+      });
+      mapSub.subscribe((msg) => {
+        mapData = msg;
+        buildMapBitmap(msg);
+        document.getElementById('mapMeta').textContent =
+          `${msg.info.width}×${msg.info.height} @ ${msg.info.resolution.toFixed(3)} m/px`;
+        drawScene();
+      });
+
+      // Subscribe to AMCL pose (Leader)
+      const amclSub = new ROSLIB.Topic({
+        ros, name: '/amcl_pose', messageType: 'geometry_msgs/msg/PoseWithCovarianceStamped', throttle_rate: 150
+      });
+      amclSub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        leaderPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        updatePoseText();
+        drawScene();
+      });
+
+      // Fallback Leader odom before AMCL updates
+      const odomSub = new ROSLIB.Topic({
+        ros, name: '/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 250
+      });
+      odomSub.subscribe((msg) => {
+        if (!leaderPose) {
+          const p = msg.pose.pose;
+          leaderPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+          updatePoseText();
+          drawScene();
+        }
+      });
+
+      // Subscribe to Follower odom (/robot_2/odom)
+      const followerSub = new ROSLIB.Topic({
+        ros, name: '/robot_2/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 200
+      });
+      followerSub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        followerPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        updatePoseText();
+        drawScene();
+      });
+
+      // Subscribe to Patrol robot odom & status (/robot_3/odom, /robot_3/status)
+      const patrolSub = new ROSLIB.Topic({
+        ros, name: '/robot_3/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 200
+      });
+      patrolSub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        patrolPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        updatePoseText();
+        drawScene();
+      });
+
+      const patrolStatusSub = new ROSLIB.Topic({
+        ros, name: '/robot_3/status', messageType: 'std_msgs/msg/String'
+      });
+      patrolStatusSub.subscribe((msg) => {
+        try {
+          patrolStatus = JSON.parse(msg.data);
+          updatePoseText();
+          drawScene();
+        } catch (_) {}
+      });
+
+      // Subscribe to Nav2 Global Plan
+      const planSub = new ROSLIB.Topic({
+        ros, name: '/plan', messageType: 'nav_msgs/msg/Path', throttle_rate: 300
+      });
+      planSub.subscribe((msg) => {
+        globalPlan = (msg.poses || []).map(ps => ({
+          x: ps.pose.position.x,
+          y: ps.pose.position.y
+        }));
+        drawScene();
+      });
+
+      // Subscribe to end_of_term navigation status JSON
+      const statusSub = new ROSLIB.Topic({
+        ros, name: '/end_of_term/status', messageType: 'std_msgs/msg/String'
+      });
+      statusSub.subscribe((msg) => {
+        try {
+          const st = JSON.parse(msg.data);
+          updateStatusUI(st);
+        } catch (e) {
+          console.warn('Invalid status JSON:', e);
+        }
+      });
+    }
+
+    function updatePoseText() {
+      if (leaderPose) {
+        const deg = (leaderPose.yaw * 180 / Math.PI).toFixed(0);
+        document.getElementById('valLeader').textContent =
+          `(${leaderPose.x.toFixed(2)}, ${leaderPose.y.toFixed(2)}, ${deg}°)`;
+      }
+      if (followerPose) {
+        let extra = '';
+        if (leaderPose) {
+          const d = Math.hypot(leaderPose.x - followerPose.x, leaderPose.y - followerPose.y);
+          extra = ` | d=${d.toFixed(2)}m`;
+        }
+        document.getElementById('valFollower').textContent =
+          `(${followerPose.x.toFixed(2)}, ${followerPose.y.toFixed(2)})${extra}`;
+      }
+      if (patrolPose || patrolStatus) {
+        const posStr = patrolPose ? `(${patrolPose.x.toFixed(2)}, ${patrolPose.y.toFixed(2)})` : '--';
+        const stStr = patrolStatus ? patrolStatus.message : '巡航中';
+        const distStr = (patrolStatus && patrolStatus.nearest_peer_dist > 0)
+          ? ` | 最近距離=${patrolStatus.nearest_peer_dist.toFixed(2)}m` : '';
+        const el = document.getElementById('valPatrol');
+        el.textContent = `${posStr} · ${stStr}${distStr}`;
+        el.style.color = (patrolStatus && patrolStatus.state === 'PASSING_MEETING') ? '#fde047' : '#86efac';
+      }
+    }
+
+    function updateAlgorithmUI() {
+      document.getElementById('btnCtrlDwb').classList.toggle('active-mode', activeController === 'DWB');
+      document.getElementById('btnCtrlRpp').classList.toggle('active-mode', activeController === 'PurePursuit');
+      document.getElementById('btnPlanAstar').classList.toggle('active-mode', activePlanner === 'AStar');
+      document.getElementById('btnPlanDijkstra').classList.toggle('active-mode', activePlanner === 'Dijkstra');
+      document.getElementById('algoBadge').textContent = `${activePlanner} + ${activeController}`;
+    }
+
+    function selectController(ctrlId) {
+      activeController = ctrlId;
+      updateAlgorithmUI();
+      if (controllerSelTopic) {
+        controllerSelTopic.publish(new ROSLIB.Message({ data: ctrlId }));
+        addLog(`Switched Controller -> ${ctrlId}`);
+      }
+    }
+
+    function selectPlanner(planId) {
+      activePlanner = planId;
+      updateAlgorithmUI();
+      if (plannerSelTopic) {
+        plannerSelTopic.publish(new ROSLIB.Message({ data: planId }));
+        addLog(`Switched Planner -> ${planId}`);
+      }
+    }
+
+    function updateStatusUI(st) {
+      if (st.controller) activeController = st.controller;
+      if (st.planner) activePlanner = st.planner;
+      if (st.mode) currentMode = st.mode;
+      updateAlgorithmUI();
+
+      document.getElementById('valMode').textContent =
+        `${st.mode || '--'} · ${activePlanner} + ${activeController}`;
+      document.getElementById('valMessage').textContent = st.message || '--';
+      activeRoomId = st.room || -1;
+
+      if (st.room > 0) {
+        const distTxt = st.state === 'NAVIGATING' ? ` (${st.distance_remaining.toFixed(2)}m)` : '';
+        document.getElementById('valTarget').textContent = `Room ${st.room}${distTxt}`;
+      } else {
+        document.getElementById('valTarget').textContent = '--';
+      }
+
+      const sb = document.getElementById('stateBadge');
+      sb.textContent = st.state || 'IDLE';
+      sb.className = 'badge ' + (
+        st.state === 'SUCCEEDED' ? 'ok' :
+        st.state === 'FAILED' ? 'err' :
+        st.state === 'NAVIGATING' || st.state === 'AVOIDING' ? 'warn' : 'info'
+      );
+
+      document.getElementById('btnModeAuto').classList.toggle('active-mode', st.mode === 'AUTO');
+      document.getElementById('btnModeTeleop').classList.toggle('active-mode', st.mode === 'TELEOP');
+      document.getElementById('btnModeWall').classList.toggle('active-mode', st.mode === 'WALL_FOLLOW');
+
+      ROOMS.forEach(r => {
+        const el = document.getElementById(`room-btn-${r.id}`);
+        if (el) el.classList.toggle('active-room', r.id === activeRoomId);
+      });
+      drawScene();
+    }
+
+    function sendMode(cmd) {
+      if (!modeTopic) return;
+      modeTopic.publish(new ROSLIB.Message({ data: cmd }));
+      addLog(`Sent /mode = '${cmd}'`);
+    }
+
+    function sendRoom(id) {
+      if (!roomTopic) return;
+      roomTopic.publish(new ROSLIB.Message({ data: id }));
+      addLog(id === 0 ? 'Started Patrol Tour (/room_num = 0)' : `Sent /room_num = ${id}`);
+    }
+
+    function toggleFollower() {
+      followerEnabled = !followerEnabled;
+      const btn = document.getElementById('btnFollowerToggle');
+      btn.textContent = followerEnabled ? 'Robot 2 跟隨：開啟 (ON)' : 'Robot 2 跟隨：暫停 (OFF)';
+      btn.className = followerEnabled ? 'primary' : '';
+      if (followerEnableTopic) {
+        followerEnableTopic.publish(new ROSLIB.Message({ data: followerEnabled }));
+        addLog(`Robot 2 Follower set to ${followerEnabled ? 'ON' : 'OFF'}`);
+      }
+    }
+
+    function togglePatrol() {
+      patrolEnabled = !patrolEnabled;
+      const btn = document.getElementById('btnPatrolToggle');
+      btn.textContent = patrolEnabled ? 'Robot 3 巡航交會：開啟 (ON)' : 'Robot 3 巡航交會：暫停 (OFF)';
+      btn.className = patrolEnabled ? 'primary' : '';
+      if (patrolEnableTopic) {
+        patrolEnableTopic.publish(new ROSLIB.Message({ data: patrolEnabled }));
+        addLog(`Robot 3 Patrol set to ${patrolEnabled ? 'ON' : 'OFF'}`);
+      }
+    }
+
+    function ensureTeleopMode() {
+      if (currentMode !== 'TELEOP') {
+        currentMode = 'TELEOP';
+        if (modeTopic) {
+          modeTopic.publish(new ROSLIB.Message({ data: 't' }));
+          addLog('Auto-switched to TELEOP for manual control');
+        }
+      }
+    }
+
+    function publishTwist(lin, ang) {
+      if (!cmdVelTopic) return;
+      cmdVelTopic.publish(new ROSLIB.Message({
+        linear: { x: lin, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: ang }
+      }));
+    }
+
+    function startTeleop(lin, ang) {
+      ensureTeleopMode();
+      stopTeleop(false);
+      publishTwist(lin, ang);
+      teleopInterval = setInterval(() => publishTwist(lin, ang), 100);
+    }
+
+    function stopTeleop(sendZero = true) {
+      if (teleopInterval) {
+        clearInterval(teleopInterval);
+        teleopInterval = null;
+      }
+      if (sendZero) publishTwist(0, 0);
+    }
+
+    function emergencyStopTeleop() {
+      pressedKeys.clear();
+      updateKeyboardHighlights();
+      if (kbTeleopInterval) {
+        clearInterval(kbTeleopInterval);
+        kbTeleopInterval = null;
+      }
+      stopTeleop(true);
+      sendMode('x');
+    }
+
+    function computeKeyboardVel() {
+      let lin = 0.0;
+      let ang = 0.0;
+      if (pressedKeys.has('up')) lin += 0.22;
+      if (pressedKeys.has('down')) lin -= 0.18;
+      if (pressedKeys.has('left')) ang += 0.85;
+      if (pressedKeys.has('right')) ang -= 0.85;
+      return { lin, ang };
+    }
+
+    function updateKeyboardHighlights() {
+      document.getElementById('btnKeyUp').classList.toggle('active-mode', pressedKeys.has('up'));
+      document.getElementById('btnKeyDown').classList.toggle('active-mode', pressedKeys.has('down'));
+      document.getElementById('btnKeyLeft').classList.toggle('active-mode', pressedKeys.has('left'));
+      document.getElementById('btnKeyRight').classList.toggle('active-mode', pressedKeys.has('right'));
+      const kbBadge = document.getElementById('kbBadge');
+      if (pressedKeys.size > 0) {
+        const v = computeKeyboardVel();
+        kbBadge.className = 'badge ok';
+        kbBadge.textContent = `鍵盤控制中 (${v.lin.toFixed(2)} m/s, ${v.ang.toFixed(2)} rad/s)`;
+      } else {
+        kbBadge.className = 'badge info';
+        kbBadge.textContent = '鍵盤 WASD / 方向鍵就緒';
+      }
+    }
+
+    function mapKeyToDir(e) {
+      switch (e.key) {
+        case 'w': case 'W': case 'ArrowUp': return 'up';
+        case 's': case 'S': case 'ArrowDown': return 'down';
+        case 'a': case 'A': case 'ArrowLeft': return 'left';
+        case 'd': case 'D': case 'ArrowRight': return 'right';
+        default: return null;
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === ' ' || e.key === 'x' || e.key === 'X') {
+        e.preventDefault();
+        emergencyStopTeleop();
+        return;
+      }
+      const dir = mapKeyToDir(e);
+      if (!dir) return;
+      e.preventDefault();
+      if (!pressedKeys.has(dir)) {
+        pressedKeys.add(dir);
+        ensureTeleopMode();
+        updateKeyboardHighlights();
+        const v = computeKeyboardVel();
+        publishTwist(v.lin, v.ang);
+        if (!kbTeleopInterval) {
+          kbTeleopInterval = setInterval(() => {
+            if (pressedKeys.size === 0) {
+              clearInterval(kbTeleopInterval);
+              kbTeleopInterval = null;
+              return;
+            }
+            const cur = computeKeyboardVel();
+            publishTwist(cur.lin, cur.ang);
+          }, 100);
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const dir = mapKeyToDir(e);
+      if (!dir) return;
+      pressedKeys.delete(dir);
+      updateKeyboardHighlights();
+      if (pressedKeys.size === 0) {
+        if (kbTeleopInterval) {
+          clearInterval(kbTeleopInterval);
+          kbTeleopInterval = null;
+        }
+        publishTwist(0, 0);
+      } else {
+        const cur = computeKeyboardVel();
+        publishTwist(cur.lin, cur.ang);
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (pressedKeys.size > 0) {
+        pressedKeys.clear();
+        updateKeyboardHighlights();
+        if (kbTeleopInterval) {
+          clearInterval(kbTeleopInterval);
+          kbTeleopInterval = null;
+        }
+        publishTwist(0, 0);
+      }
+    });
+
+    function buildMapBitmap(grid) {
+      const w = grid.info.width;
+      const h = grid.info.height;
+      mapOffscreen = document.createElement('canvas');
+      mapOffscreen.width = w;
+      mapOffscreen.height = h;
+      const mctx = mapOffscreen.getContext('2d');
+      const img = mctx.createImageData(w, h);
+      const data = grid.data;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          // Flip Y so +Y world is UP on canvas
+          const srcIdx = (h - 1 - y) * w + x;
+          const dstIdx = (y * w + x) * 4;
+          const val = data[srcIdx];
+          let r = 30, g = 41, b = 59; // unknown (-1)
+          if (val === 0) { r = 241; g = 245; b = 249; }        // free
+          else if (val >= 65) { r = 15; g = 23; b = 42; }      // occupied
+          else if (val > 0) {
+            const shade = Math.round(235 - val * 2.0);
+            r = shade; g = shade; b = shade;
+          }
+          img.data[dstIdx] = r;
+          img.data[dstIdx + 1] = g;
+          img.data[dstIdx + 2] = b;
+          img.data[dstIdx + 3] = 255;
+        }
+      }
+      mctx.putImageData(img, 0, 0);
+    }
+
+    function worldToCanvas(wx, wy) {
+      if (!mapTransform) return null;
+      const { originX, originY, res, mapH, offsetX, offsetY, scale } = mapTransform;
+      const mx = (wx - originX) / res;
+      const my = mapH - (wy - originY) / res;
+      return { x: offsetX + mx * scale, y: offsetY + my * scale };
+    }
+
+    function drawRobot(pose, color, label) {
+      const p = worldToCanvas(pose.x, pose.y);
+      if (!p) return;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Heading arrow (canvas Y is inverted vs world Y)
+      ctx.rotate(-pose.yaw);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(14, 0);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = color;
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(label, p.x + 10, p.y - 8);
+    }
+
+    function drawScene() {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0, 0, cw, ch);
+
+      if (!mapData || !mapOffscreen) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('等待 ROS2 /map 佔據網格地圖資料...', cw / 2, ch / 2);
+        ctx.textAlign = 'left';
+        return;
+      }
+
+      const mw = mapData.info.width;
+      const mh = mapData.info.height;
+      const pad = 20;
+      const scale = Math.min((cw - pad * 2) / mw, (ch - pad * 2) / mh);
+      const drawW = mw * scale;
+      const drawH = mh * scale;
+      const offsetX = (cw - drawW) / 2;
+      const offsetY = (ch - drawH) / 2;
+
+      mapTransform = {
+        originX: mapData.info.origin.position.x,
+        originY: mapData.info.origin.position.y,
+        res: mapData.info.resolution,
+        mapH: mh,
+        offsetX, offsetY, scale
+      };
+
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(mapOffscreen, offsetX, offsetY, drawW, drawH);
+
+      // Draw A* global path
+      if (globalPlan.length > 1) {
+        ctx.beginPath();
+        globalPlan.forEach((pt, idx) => {
+          const c = worldToCanvas(pt.x, pt.y);
+          if (!c) return;
+          if (idx === 0) ctx.moveTo(c.x, c.y);
+          else ctx.lineTo(c.x, c.y);
+        });
+        ctx.strokeStyle = '#14b8a6';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+
+      // Draw Leader-Follower tether
+      if (leaderPose && followerPose) {
+        const p1 = worldToCanvas(leaderPose.x, leaderPose.y);
+        const p2 = worldToCanvas(followerPose.x, followerPose.y);
+        if (p1 && p2) {
+          ctx.save();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = 'rgba(6, 182, 212, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Draw Room 1~9 markers
+      ROOMS.forEach(r => {
+        const p = worldToCanvas(r.x, r.y);
+        if (!p) return;
+        const isActive = (r.id === activeRoomId);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isActive ? 11 : 8, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? '#22c55e' : 'rgba(234, 179, 8, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`R${r.id}`, p.x, p.y);
+      });
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+
+      // Draw robots (with bidirectional meeting alert halo on Robot 3 when passing)
+      if (patrolPose) {
+        if (patrolStatus && patrolStatus.state === 'PASSING_MEETING') {
+          const p3 = worldToCanvas(patrolPose.x, patrolPose.y);
+          if (p3) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p3.x, p3.y, 18, 0, Math.PI * 2);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([4, 3]);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+        drawRobot(patrolPose, '#22c55e', 'Patrol (R3)');
+      }
+      if (followerPose) drawRobot(followerPose, '#06b6d4', 'Follower (R2)');
+      if (leaderPose) drawRobot(leaderPose, '#f97316', 'Leader (R1)');
+    }
+
+    // Click room markers directly on map canvas
+    canvas.addEventListener('click', (evt) => {
+      if (!mapTransform) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = (evt.clientX - rect.left) * (canvas.width / rect.width);
+      const cy = (evt.clientY - rect.top) * (canvas.height / rect.height);
+      for (const r of ROOMS) {
+        const p = worldToCanvas(r.x, r.y);
+        if (p && Math.hypot(cx - p.x, cy - p.y) <= 16) {
+          sendRoom(r.id);
+          return;
+        }
+      }
+    });
+
+    // Init UI
+    document.getElementById('wsUrl').value = `ws://${window.location.hostname || 'localhost'}:9090`;
+    document.getElementById('reconnectBtn').onclick = connectRos;
+    buildRoomButtons();
+    drawScene();
+    connectRos();
+  </script>
+</body>
+</html>

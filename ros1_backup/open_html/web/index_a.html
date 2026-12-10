@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TurtleSim Control</title>
+  <script src="js/roslib.min.js"></script>
+</head>
+<body>
+  <h1>Final Project Control Panel</h1>
+
+  <h3>Select Mode</h3>
+  <label for="menu1">Mode:</label>
+    <select id="menu1">
+      <option value="t">TELEOP mode</option>
+      <option value="v">WALL_FOLLOW / OBSTACLE AVOID mode</option>
+      <option value="o">AUTO mode</option>
+      <option value="q">Quit</option>
+    </select>
+    <br>
+    <button id="sendMode">Send Mode</button>
+    <p id="modeStatus">Not sent yet.</p>
+
+
+  <div id="pickNumWrap" style="display:none; margin-top:10px;">
+    <h3>Select Room Number (1~9)</h3>
+
+    <label for="pickNum">Room Number:</label>
+    <select id="pickNum">
+      <option value="1" selected>1</option>
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+      <option value="7">7</option>
+      <option value="8">8</option>
+      <option value="9">9</option>
+    </select>
+    <br>
+    <button id="sendNum">Send Number</button>
+    <p id="numStatus">Not sent yet.</p>
+  </div>
+    
+  </div>
+
+  <script>
+    // Connect to ROS Bridge
+    const ros = new ROSLIB.Ros({
+      url: 'ws://localhost:9090'
+    });
+
+    ros.on('connection', () => {
+      console.log('Connected to ROS Bridge');
+    });
+
+    ros.on('error', (error) => {
+      console.error('Connection error:', error);
+    });
+
+    ros.on('close', () => {
+      console.log('Connection closed');
+    });
+
+    const menu1 = document.getElementById('menu1');
+    const pickNumWrap = document.getElementById('pickNumWrap');
+    const pickNum = document.getElementById('pickNum');
+
+    function updatepickNumVisibility() {
+      const v1 = menu1.value;
+
+      // 條件：menu1 選到 'C' 才顯示 pickNum
+      if (v1 === 'o') {
+        pickNumWrap.style.display = 'block';
+      } else {
+        pickNumWrap.style.display = 'none';
+        pickNum.selectedIndex = 0; // 隱藏時重設第二個選單（避免殘留選值）
+      }
+    }
+
+    // 頁面載入後先跑一次，確保狀態正確
+    updatepickNumVisibility();
+
+    // menu1 改變時更新顯示/隱藏
+    menu1.addEventListener('change', updatepickNumVisibility);
+
+
+    // Publisher for velocity commands
+
+    const node_Topic = new ROSLIB.Topic({
+      ros: ros,
+      name: '/mode',
+      messageType: 'std_msgs/String'
+    });
+
+    document.getElementById('sendMode').addEventListener('click', () => {
+      const cmd = document.getElementById('menu1').value;
+
+      const msg = new ROSLIB.Message({ data: cmd });
+      node_Topic.publish(msg);
+
+      document.getElementById('modeStatus').textContent = `Sent: ${cmd}`;
+      console.log('Published mode:', cmd);
+    });
+
+
+    const room_num_Topic = new ROSLIB.Topic({
+      ros: ros,
+      name: '/room_num',
+      messageType: 'std_msgs/Int32'
+    });
+
+    document.getElementById('sendNum').addEventListener('click', () => {
+      const n = parseInt(document.getElementById('pickNum').value, 10);
+
+      const msg = new ROSLIB.Message({ data: n });
+      room_num_Topic.publish(msg);
+
+      document.getElementById('numStatus').textContent = `Sent: ${n}`;
+      console.log('Published number:', n);
+    });
+
+    
+
+  </script>
+</body>
+</html>
+
