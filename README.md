@@ -32,6 +32,10 @@
    - **純 Python 自建 Plan-and-Execute + 閉環重規劃代理人（`end_of_term_agent`）**：無外部重型框架依賴，持續整合 `/amcl_pose`、`/end_of_term/status`、`/scan`、Robot 2 與 Robot 3 即時感知；支援**多指令 FIFO 排隊依序執行**與**每筆指令完畢自動清除模型上下文**（防止長上下文拖慢 3B/4B 本地模型）、自然語言單/多房間導航、自訂房間序列、任意地圖座標 `(x, y)` 導航、演算法即時切換、多機器人協同、**感測閘控重規劃（Sensing-Gated Re-Planning）**、**導航失敗自動雙向切換演算法（`DWB ↔ PurePursuit`、`AStar ↔ Dijkstra`）閉環自癒重試**、**`<10ms` 緊急安全快速通道**（即刻煞停並清空佇列）與**人工接管自動中止護欄**。
    - **Web HMI 中文語音與即時推理視覺化**：支援麥克風裝置偵測（「🔄 偵測麥克風」）與即時收音音量條、Chrome 原生繁體中文語音辨識（`zh-TW`，可選自動送出與「🔊 語音回覆」TTS）及 `/api/stt` 離線備援介面，並於網頁即時展開「思考 → 工具呼叫 → 導航進度 → ROS 2 觀測 → 最終回覆」推理時間軸。
    - **啟動模式與防呆鎖定保護**：系統啟動預設為 **`TELEOP`（手動模式）**；一旦進入 **`AUTO` 自動導航模式**或由 **AI 代理人接管任務**（自動切換為 `AUTO`），Web HMI 方向鍵盤／`WASD`、獨立終端機與 C++ 導航節點皆同步**防呆鎖定手動控制**，避免誤觸干擾導航（唯獨 `Space` / `X` / `STOP` 急停永遠有效，按急停或手動切回 `TELEOP` 即解鎖）。
+10. **空中四旋翼無人機（UAV）與專屬飛行操作介面（防穿牆、可穿窗、2.50 m 最高牆高限制）**：
+   - **真實 ODE 物理飛控外掛（`libend_of_term_drone_plugin.so`）**：以 C++ Gazebo Classic 11 ModelPlugin 實作力控 PD 飛行與姿態自穩，採用平滑圓柱碰撞體（半徑 `0.21 m`、高 `0.14 m`，低摩擦防卡角），啟動即於客廳北側 `(-3.60, 3.80, 1.10)` 懸停升空（對準北客廳窗戶）。
+   - **禁止穿牆 × 可穿越全屋 8 組窗戶 × 最高高度鎖定最高牆高（`2.50 m`）**：完整沿用 `turtlebot3_house` 實牆與 8 組真實窗戶開口（`z = 0.50 ~ 1.70 m`），搭配 Gazebo `ContactManager` 即時接觸法線投影（撞牆即止且可沿牆平滑滑動對準窗洞、禁止穿過牆壁／窗台／窗樑），並於 1000 Hz 物理迴圈強制將機頂高度限制於最高牆面 **`2.50 m`**（中心上限 `2.43 m`，無法翻越高牆），同時支援自動偵測與計數穿越 8 組窗戶進出室內／室外。
+   - **專屬無人機操作介面（`http://localhost:8088/drone.html`）**：整合於同組 Web 伺服器（主控台頁首提供「🚁 無人機專屬控制介面」直達按鈕），包含含屋外空域與 8 組窗戶高亮標記的 2D 空域戰術地圖（支援點擊地圖飛往目標點）、`0 ~ 2.50 m` 即時高度剖面與窗戶高度對照尺、機載 FPV 第一人稱即時影像串流（`web_video_server` `:8089` → `/drone/camera/image_raw`）、地圖方向／機頭方向雙模式切換、雙虛擬遙控鍵盤與多鍵同時鍵盤飛控（`WASD` + `R/F` 或 `↑/↓` + `Q/E` 或 `←/→` + `Space` + `T/L`）、8 組窗戶穿越導引與事件日誌；另附獨立終端機飛控腳本 `end_of_term_drone_teleop.py`。
 
 ---
 
@@ -80,8 +84,8 @@ ros2 launch end_of_term end_of_term.launch.py
 ```
 
 啟動後：
-- 建議以 **Google Chrome** 開啟 **`http://localhost:8088/`**：除了房間導航、演算法即時切換、三機器人控制與鍵盤 `WASD` 外，可直接點擊左下「**🎙️ 中文語音輸入**」（或按 `Alt+V`）透過**耳機麥克風**說中文下達任務，並即時觀看本地 `gemma3:4b` 自建代理人的思考與閉環執行步驟。
-- 同時桌面會自動彈出 **`end_of_term Keyboard Teleop`** 終端機視窗，可直接於終端機按 `WASD` / 方向鍵或數字鍵 `1~9` 操控。
+- 建議以 **Google Chrome** 開啟 **`http://localhost:8088/`** 操作地面三台機器人與中文語音 AI 代理人，並可點擊右上角「**🚁 無人機專屬控制介面**」（或直接開啟 **`http://localhost:8088/drone.html`**）開啟獨立的無人機專屬飛控台（含 2D 屋外空域地圖、8 組窗戶導引、2.50 m 牆高剖面儀、FPV 即時影像與鍵盤／虛擬搖桿飛控）。
+- 同時桌面會自動彈出 **`end_of_term Keyboard Teleop`** 終端機視窗，可直接於終端機按 `WASD` / 方向鍵或數字鍵 `1~9` 操控地面機器人。
 
 常用啟動參數：
 - `controller:=dwb` 或 `controller:=rpp`（設定啟動時預設控制器，啟動後仍可於網頁隨時切換）
@@ -91,9 +95,11 @@ ros2 launch end_of_term end_of_term.launch.py
 - `warmup_agent:=true|false`（預設 `true`，啟動時自動背景預熱模型與系統提示詞）
 - `enable_robot_2:=true|false`（預設 `true`，跟隨機器人）
 - `enable_robot_3:=true|false`（預設 `true`，自主繞路雙向交會機器人）
+- `enable_drone:=true|false`（預設 `true`，空中四旋翼無人機，初始懸停於 `(-3.60, 3.80, 1.10)`）
 - `open_teleop_terminal:=true|false`（預設 `true`，桌面模式下自動開鍵盤視窗）
 - `enable_web:=true|false`（預設 `true`）
 - `http_port:=8088`（預設 `8088`；若埠號被佔用會自動順延嘗試 `8088~8098`）
+- `video_port:=8089`（預設 `8089`，供 `web_video_server` 串流無人機 FPV 鏡頭）
 - `open_rviz:=true|false`（預設 `true`）
 - `headless:=true|false`（預設 `false`）
 
@@ -133,6 +139,10 @@ ros2 run end_of_term end_of_term_agent_cli.py
 
 # 於獨立終端機啟用鍵盤模式操作房間導航節點（啟動主檔時可加 enable_navigation_node:=false）
 ros2 run end_of_term end_of_term_navigation
+
+# 單獨生成空中無人機（於 Gazebo 已啟動時）或開啟無人機終端機鍵盤飛控
+ros2 launch end_of_term end_of_term_drone.launch.py
+ros2 run end_of_term end_of_term_drone_teleop.py
 ```
 
 ---
@@ -191,6 +201,14 @@ ros2 topic pub --once /end_of_term/agent/input std_msgs/msg/String "{data: '幫�
 ros2 topic pub --once /end_of_term/agent/cancel std_msgs/msg/Bool "{data: true}"
 ros2 topic echo /end_of_term/agent/event
 ros2 topic echo /end_of_term/agent/status
+
+# 無人機專屬控制指令（起飛/降落/懸停/設高度/飛往座標）與遙測監看
+ros2 topic pub --once /drone/command std_msgs/msg/String "{data: 'takeoff'}"
+ros2 topic pub --once /drone/command std_msgs/msg/String "{data: 'set_alt:1.10'}"
+ros2 topic pub --once /drone/command std_msgs/msg/String "{data: 'set_alt:2.50'}"
+ros2 topic pub --once /drone/command std_msgs/msg/String "{data: 'goto:-3.80,6.45,1.10'}"
+ros2 topic pub --once /drone/command std_msgs/msg/String "{data: 'land'}"
+ros2 topic echo /drone/status
 ```
 
 ---
@@ -364,6 +382,13 @@ ros2 topic echo /end_of_term/agent/status
 - `src/end_of_term/launch/end_of_term_nav2.launch.py`
 - `src/end_of_term/launch/end_of_term_web.launch.py`
 - `src/end_of_term/launch/end_of_term_wall_follower.launch.py`
+- `src/end_of_term/src/end_of_term_drone_plugin.cpp`
+- `src/end_of_term/models/end_of_term_drone/model.config`
+- `src/end_of_term/models/end_of_term_drone/model.sdf`
+- `src/end_of_term/models/end_of_term_drone/drone.urdf`
+- `src/end_of_term/web/drone.html`
+- `src/end_of_term/scripts/end_of_term_drone_teleop.py`
+- `src/end_of_term/launch/end_of_term_drone.launch.py`
 
 ---
 
@@ -497,4 +522,17 @@ ros2 topic echo /end_of_term/agent/status
 > 確保都採用相對路徑
 
 - **執行與輸出成果**：全面掃描 `src/end_of_term/`（C++、Python、Launch、YAML、地圖、World、SDF、RViz、Web HMI、CMakeLists）、`.vscode/` 與 `README.md`，確認所有程式碼與資源皆使用相對路徑或 ROS 2 `get_package_share_directory('end_of_term')` 動態定位（無任何 `/home/...` 寫死路徑），並將 `README.md` 頂部工作空間欄位改為 `./`（專案根目錄）。
+
+### Prompt 18 — 新增空中四旋翼無人機（防穿牆、可穿越窗戶、2.50 m 最高牆高限制）與專屬控制介面
+> 新增一台無人機在天上飛，不能穿牆，但可以穿越窗戶，最高的飛行高度限制在最高的牆一樣高。多做一個專門控制這台無人機的操作界面。
+
+- **執行與輸出成果**：
+  - **C++ Gazebo ODE 物理飛控外掛（`src/end_of_term_drone_plugin.cpp` → `libend_of_term_drone_plugin.so`）**：於 Gazebo 1000 Hz 物理更新迴圈實作力控 PD 速度追蹤與機體座標系姿態自穩（`RelativeAngularVel` + `AddRelativeTorque`），搭配 Gazebo `ContactManager` 即時偵測牆面接觸並投影消去向內推力（禁止穿牆且可沿牆平滑滑動對準窗洞）；硬限制機頂飛行高度 `top_z ≤ 2.50 m`（中心 `z ≤ 2.43 m`，與 `turtlebot3_house` 最高牆面 `2.50 m` 完全齊平且無法翻越）；內建 8 組實牆窗戶開口穿越偵測、30 Hz `/drone/odom` + TF（`map → drone/base_link`）與 10 Hz `/drone/status` JSON 遙測。
+  - **四旋翼無人機模型（`models/end_of_term_drone/model.{sdf,config}`、`drone.urdf`）**：採平滑圓柱碰撞體（`r=0.21 m, h=0.14 m`，低摩擦防卡滯，輕鬆通過所有 `1.15~2.55 m` 寬 × `1.20 m` 高窗戶與 `0.90 m` 門洞）、4 組旋轉螺旋槳、紫紅機罩＋前青後紅航向燈與機載 FPV 前向鏡頭（`/drone/camera/image_raw`），同步整合至 `end_of_term_drone.launch.py`、`end_of_term.launch.py`、`end_of_term_web.launch.py`（`web_video_server` `:8089`）與 `rviz/end_of_term_nav.rviz`。
+  - **專屬無人機操作介面（`web/drone.html` + `scripts/end_of_term_drone_teleop.py`）**：於 `http://localhost:8088/drone.html` 提供獨立無人機飛控台（並於主控台 `index.html` 頁首加入快速入口按鈕與地圖無人機標記），含 2D 含屋外空域與 8 組窗戶戰術地圖、`0~2.50 m` 牆高天花板剖面與窗戶開口對照尺、即時 FPV 影像串流與 HUD 準星、地圖／機頭雙座標系切換、雙虛擬搖桿與多鍵鍵盤飛控、8 組窗戶一鍵對準／穿越導引及飛行事件日誌。
+  - **實機 Gazebo + ROS 2 + Web 端對端驗證（12/12 全數通過）**：
+    - 出生懸停 `(-3.60, 3.80, 1.10)` 零漂移；全力爬升強制鎖定於 `top_z = 2.500 m`（`z = 2.429 m, ceiling_limited=true`）。
+    - 於 `2.50 m` 上限衝撞北牆窗樑遭 `Wall_83` 阻擋（`y = 4.99 m`，無法翻牆）；於 `1.10 m` 衝撞實牆遭 `Wall_101` 阻擋（`x = -0.33 m`，無法穿牆）；於 `0.30 m` 衝撞窗台遭 `Wall_83` 阻擋（`y = 4.99 m`）。
+    - 於 `1.10 m` 窗戶高度帶順利穿越北客廳左窗 `N1` 飛至屋外 `y = 7.55 m`（`zone=OUTDOOR, cross_count=1`），再由同窗飛返屋內 `y = 4.19 m`（`zone=INDOOR, cross_count=2`）。
+    - 平穩降落（`z = 0.069 m, LANDED`）、一鍵起飛（`z = 1.099 m`）、`/drone.html` 與 `/index.html`（HTTP 200）及 `:8089` `/drone/camera/image_raw` 即時 JPEG 畫面全數驗證通過。
 

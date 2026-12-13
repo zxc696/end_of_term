@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<robot name="end_of_term_drone">
+  <material name="drone_carbon">
+    <color rgba="0.15 0.18 0.25 1.0"/>
+  </material>
+  <material name="drone_magenta">
+    <color rgba="0.92 0.16 0.62 1.0"/>
+  </material>
+  <material name="drone_cyan">
+    <color rgba="0.10 0.92 1.0 1.0"/>
+  </material>
+  <material name="drone_red">
+    <color rgba="0.95 0.25 0.32 1.0"/>
+  </material>
+  <material name="drone_rotor">
+    <color rgba="0.88 0.92 0.98 0.55"/>
+  </material>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.004" rpy="0 0 0"/>
+      <geometry><box size="0.15 0.12 0.046"/></geometry>
+      <material name="drone_carbon"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.005 0 0.036" rpy="0 0 0"/>
+      <geometry><box size="0.115 0.095 0.024"/></geometry>
+      <material name="drone_magenta"/>
+    </visual>
+    <visual>
+      <origin xyz="0.098 0 0.028" rpy="0 0 0"/>
+      <geometry><box size="0.028 0.056 0.012"/></geometry>
+      <material name="drone_cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.008" rpy="0 0 0.785398"/>
+      <geometry><box size="0.31 0.022 0.016"/></geometry>
+      <material name="drone_carbon"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.008" rpy="0 0 -0.785398"/>
+      <geometry><box size="0.31 0.022 0.016"/></geometry>
+      <material name="drone_carbon"/>
+    </visual>
+    <visual>
+      <origin xyz="0.108 0.108 0.034" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.078" length="0.008"/></geometry>
+      <material name="drone_cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="0.108 -0.108 0.034" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.078" length="0.008"/></geometry>
+      <material name="drone_cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.108 0.108 0.034" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.078" length="0.008"/></geometry>
+      <material name="drone_red"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.108 -0.108 0.034" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.078" length="0.008"/></geometry>
+      <material name="drone_red"/>
+    </visual>
+  </link>
+
+  <link name="camera_link"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.115 0 0.005" rpy="0 0.08 0"/>
+  </joint>
+</robot>

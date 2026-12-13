@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drone Flight Console | end_of_term UAV</title>
+  <script src="js/roslib.min.js"></script>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --panel: #131c31;
+      --panel-soft: #0e1627;
+      --panel-border: #283654;
+      --accent: #7c3aed;
+      --accent-light: #a78bfa;
+      --cyan: #06b6d4;
+      --sky: #38bdf8;
+      --magenta: #ec4899;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans TC", "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #1a163a 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(90deg, #4c1d95, #0e7490);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 3px 14px rgba(0, 0, 0, 0.45);
+    }
+    header h1 {
+      font-size: 1.22rem;
+      letter-spacing: 0.6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header .sub { font-size: 0.8rem; opacity: 0.92; margin-top: 2px; }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+    .nav-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+      transition: all 0.15s ease;
+    }
+    .nav-link-btn:hover { background: rgba(15, 23, 42, 0.85); border-color: #67e8f9; }
+    .header-actions input {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 5px 8px;
+      border-radius: 6px;
+      width: 195px;
+      font-size: 0.8rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid #22c55e; }
+    .badge.err { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid #ef4444; }
+    .badge.info { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border: 1px solid #38bdf8; }
+    .badge.warn { background: rgba(245, 158, 11, 0.22); color: #fde047; border: 1px solid #f59e0b; }
+    .badge.violet { background: rgba(167, 139, 250, 0.2); color: #ddd6fe; border: 1px solid #a78bfa; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(420px, 1.42fr) minmax(370px, 1fr);
+      gap: 16px;
+      padding: 16px;
+      max-width: 1620px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 1040px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .left-col, .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .card-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #c4b5fd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 8px;
+    }
+
+    button {
+      background: #24324d;
+      color: var(--text);
+      border: 1px solid #3b4f74;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      user-select: none;
+    }
+    button:hover { background: #334669; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button.primary { background: #6d28d9; border-color: #a78bfa; }
+    button.primary:hover { background: #7c3aed; }
+    button.cyan { background: #0e7490; border-color: #22d3ee; }
+    button.cyan:hover { background: #0891b2; }
+    button.success { background: #15803d; border-color: #4ade80; }
+    button.success:hover { background: #16a34a; }
+    button.warn-btn { background: #b45309; border-color: #fbbf24; }
+    button.warn-btn:hover { background: #d97706; }
+    button.danger { background: #991b1b; border-color: #ef4444; }
+    button.danger:hover { background: #dc2626; }
+    button.active-btn {
+      background: #7c3aed;
+      border-color: #e9d5ff;
+      box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.35);
+    }
+
+    /* Tactical Airspace Map */
+    .map-wrap {
+      position: relative;
+      height: 455px;
+      background: #060b16;
+      border-radius: 9px;
+      border: 1px solid #283654;
+      overflow: hidden;
+    }
+    #airspaceCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .map-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .map-pill {
+      background: rgba(8, 13, 26, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .bar-icon { width: 14px; height: 5px; border-radius: 2px; display: inline-block; }
+
+    /* Altitude Profile + FPV Camera split row */
+    .visual-split {
+      display: grid;
+      grid-template-columns: 235px 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .visual-split { grid-template-columns: 1fr; }
+    }
+    .alt-gauge-wrap {
+      background: #060b16;
+      border: 1px solid #283654;
+      border-radius: 9px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    #altCanvas {
+      width: 215px;
+      height: 245px;
+      display: block;
+    }
+
+    .fpv-wrap {
+      position: relative;
+      background: #050812;
+      border: 1px solid #283654;
+      border-radius: 9px;
+      overflow: hidden;
+      min-height: 245px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #fpvStream {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      max-height: 268px;
+    }
+    .fpv-fallback {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 16px;
+      background: radial-gradient(circle, #0f172a 0%, #050812 100%);
+    }
+    .fpv-hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: #67e8f9;
+      text-shadow: 0 1px 4px #000;
+    }
+    .fpv-crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 34px;
+      height: 34px;
+      transform: translate(-50%, -50%);
+      border: 1.5px solid rgba(103, 232, 249, 0.7);
+      border-radius: 50%;
+    }
+    .fpv-crosshair::before, .fpv-crosshair::after {
+      content: "";
+      position: absolute;
+      background: rgba(103, 232, 249, 0.85);
+    }
+    .fpv-crosshair::before { top: 50%; left: -8px; right: -8px; height: 1px; }
+    .fpv-crosshair::after { left: 50%; top: -8px; bottom: -8px; width: 1px; }
+    .fpv-hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Telemetry HUD */
+    .telem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat-box {
+      background: var(--panel-soft);
+      border: 1px solid #263450;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stat-box .lbl { font-size: 0.71rem; color: var(--muted); margin-bottom: 3px; }
+    .stat-box .val { font-weight: 700; font-size: 0.9rem; }
+    .status-banner {
+      background: var(--panel-soft);
+      border-left: 3px solid var(--accent-light);
+      padding: 8px 10px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+    .status-banner.alert-wall {
+      border-left-color: #f97316;
+      background: rgba(194, 65, 12, 0.22);
+      color: #fed7aa;
+    }
+    .status-banner.alert-ceiling {
+      border-left-color: #ef4444;
+      background: rgba(153, 27, 27, 0.24);
+      color: #fecaca;
+    }
+    .status-banner.alert-window {
+      border-left-color: #22c55e;
+      background: rgba(21, 128, 61, 0.22);
+      color: #bbf7d0;
+    }
+
+    /* Quick Flight & Sliders */
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .btn-row-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .slider-box {
+      background: var(--panel-soft);
+      border: 1px solid #263450;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .slider-box input[type="range"] {
+      width: 100%;
+      accent-color: #a78bfa;
+      cursor: pointer;
+    }
+
+    /* Dual Flight Control Pads */
+    .frame-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dual-pads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      align-items: start;
+    }
+    @media (max-width: 560px) {
+      .dual-pads { grid-template-columns: 1fr; }
+    }
+    .pad-panel {
+      background: var(--panel-soft);
+      border: 1px solid #263450;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .pad-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      text-align: center;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 46px);
+      gap: 6px;
+    }
+    .dpad button {
+      padding: 2px;
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.15;
+    }
+    .dpad .subkey {
+      font-size: 0.64rem;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .dpad .empty { visibility: hidden; pointer-events: none; }
+
+    /* Window Guide */
+    .window-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .win-btn {
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.74rem;
+    }
+    .win-btn .wid { color: #38bdf8; font-weight: 800; font-size: 0.82rem; }
+    .win-btn .wdesc { color: #cbd5e1; font-size: 0.68rem; font-weight: 400; }
+    .win-btn.selected {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+    }
+    .win-action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel-soft);
+      border: 1px solid #263450;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+    }
+
+    /* Event Log */
+    .log-box {
+      background: #060b16;
+      border: 1px solid #283654;
+      border-radius: 8px;
+      padding: 8px;
+      height: 118px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: #94a3b8;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>🚁 DRONE FLIGHT CONSOLE | end_of_term UAV</h1>
+      <div class="sub">專屬無人機飛控操作介面 · ODE 實體防穿牆碰撞 · 8 組窗戶可穿越 (z=0.50~1.70m) · 最高高度限制 2.50m (=最高牆高)</div>
+    </div>
+    <div class="header-actions">
+      <a class="nav-link-btn" href="index.html">🤖 地面機器人主控台</a>
+      <input id="wsUrl" type="text" value="" />
+      <button id="reconnectBtn" class="primary">Reconnect</button>
+      <span id="connBadge" class="badge err">Disconnected</span>
+      <span id="flightBadge" class="badge violet">WAITING</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Column: Tactical Airspace Map + Altitude Profile + FPV Camera -->
+    <div class="left-col">
+      <section class="card">
+        <div class="card-title">
+          <span>🗺️ 2D 空域戰術地圖與窗戶穿越點 (Airspace &amp; 8 Windows)</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="font-size:0.76rem; color:#cbd5e1; font-weight:500; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+              <input type="checkbox" id="chkMapClickGoto" checked /> 點擊地圖飛往目標點
+            </label>
+            <button style="padding:4px 8px; font-size:0.73rem;" onclick="clearTrail()">🧹 清除軌跡</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <canvas id="airspaceCanvas" width="800" height="480"></canvas>
+          <div class="map-overlay-top">
+            <span class="map-pill" id="mapCoordPill">提示：藍色亮線為 8 組真實窗戶開口 (z=0.50~1.70m)，飛出屋外亦完整顯示</span>
+            <span class="map-pill" id="zonePill">區域：--</span>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#ec4899;"></i>無人機 (Drone UAV)</span>
+          <span><i class="bar-icon" style="background:#38bdf8;"></i>8 組窗戶開口 (z=0.50~1.70m 可穿越)</span>
+          <span><i class="bar-icon" style="background:#f59e0b;"></i>庭院矮牆 (1.00m，上方可飛越)</span>
+          <span><i class="dot" style="background:rgba(249,115,22,0.75);"></i>R1</span>
+          <span><i class="dot" style="background:rgba(6,182,212,0.75);"></i>R2</span>
+          <span><i class="dot" style="background:rgba(34,197,94,0.75);"></i>R3</span>
+        </div>
+      </section>
+
+      <!-- Bottom Left: Altitude Ruler & Live FPV Camera -->
+      <section class="card">
+        <div class="card-title">
+          <span>📐 即時高度剖面 (最高牆高 2.50m 上限) &amp; 📷 機載 FPV 鏡頭</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button style="padding:4px 9px; font-size:0.73rem;" onclick="reloadFpvStream()">🔄 重連 FPV</button>
+            <button id="btnToggleFpv" style="padding:4px 9px; font-size:0.73rem;" onclick="toggleFpvStream()">關閉畫面</button>
+          </div>
+        </div>
+        <div class="visual-split">
+          <div class="alt-gauge-wrap">
+            <canvas id="altCanvas" width="215" height="245"></canvas>
+            <div style="font-size:0.72rem; color:#94a3b8; text-align:center;">
+              綠色帶 = 窗戶開口 (0.50~1.70m)<br>紅色線 = 最高牆高上限 (2.50m)
+            </div>
+          </div>
+          <div class="fpv-wrap">
+            <img id="fpvStream" alt="Drone FPV Live Feed" />
+            <div class="fpv-fallback" id="fpvFallback">
+              <div style="font-size:1.4rem;">📷</div>
+              <div id="fpvFallbackText">正在連線至無人機 FPV 鏡頭串流 (:8089)...</div>
+              <div style="font-size:0.72rem; color:#64748b;">Topic: <code>/drone/camera/image_raw</code></div>
+            </div>
+            <div class="fpv-hud">
+              <div class="fpv-hud-row">
+                <span id="hudTopLeft">FPV · ALT --</span>
+                <span id="hudTopRight">YAW --°</span>
+              </div>
+              <div class="fpv-crosshair"></div>
+              <div class="fpv-hud-row">
+                <span id="hudBotLeft">CEILING 2.50m</span>
+                <span id="hudBotRight">WINDOW BAND: --</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Column: Telemetry, Quick Flight, Dedicated Controls, Window Guide, Log -->
+    <div class="right-col">
+      <!-- Live Telemetry -->
+      <section class="card">
+        <div class="card-title">
+          <span>📡 無人機即時遙測與安全防護 (UAV Telemetry)</span>
+          <span id="winCrossBadge" class="badge info">穿窗次數：0</span>
+        </div>
+        <div class="telem-grid">
+          <div class="stat-box">
+            <div class="lbl">水平座標 (X, Y) / 區域</div>
+            <div class="val" id="valPosXY">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">機頂高度 / 中心高度 (上限 2.50m)</div>
+            <div class="val" id="valAlt">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">航向角 Yaw / 飛行速度</div>
+            <div class="val" id="valVelYaw">--</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">牆面防穿牆碰撞狀態</div>
+            <div class="val" id="valWall" style="color:#86efac;">等待資料...</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">最高牆高天花板限制 (2.50m)</div>
+            <div class="val" id="valCeiling" style="color:#7dd3fc;">等待資料...</div>
+          </div>
+          <div class="stat-box">
+            <div class="lbl">窗戶可穿越高度帶 (0.57~1.63m)</div>
+            <div class="val" id="valWindowBand">--</div>
+          </div>
+        </div>
+        <div class="status-banner" id="valDroneMsg">等待 ROS2 /drone/status 無人機遙測連線...</div>
+      </section>
+
+      <!-- Quick Flight Actions & Altitude / Speed Sliders -->
+      <section class="card">
+        <div class="card-title"><span>⚡ 一鍵起降與高度設定 (Quick Flight &amp; Altitude)</span></div>
+        <div class="btn-row-3">
+          <button class="success" onclick="sendDroneCmd('takeoff')">🛫 起飛 (1.10m)</button>
+          <button class="warn-btn" onclick="sendDroneCmd('land')">🛬 平穩降落</button>
+          <button class="danger" onclick="emergencyHover()">⏸ 懸停急煞 (Space)</button>
+        </div>
+        <div class="btn-row-4">
+          <button onclick="setTargetAltitude(0.40)">0.40m<br><span style="font-size:0.68rem; color:#94a3b8;">低空/門洞</span></button>
+          <button class="cyan" onclick="setTargetAltitude(1.10)">🪟 1.10m<br><span style="font-size:0.68rem; color:#e0f2fe;">窗戶中心</span></button>
+          <button onclick="setTargetAltitude(1.85)">1.85m<br><span style="font-size:0.68rem; color:#94a3b8;">高於窗樑</span></button>
+          <button class="primary" onclick="setTargetAltitude(2.50)">⬆️ 2.50m<br><span style="font-size:0.68rem; color:#ede9fe;">最高牆上限</span></button>
+        </div>
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>🎯 目標飛行高度滑桿（自動限制於最高牆 2.50 m）</span>
+            <strong id="altSliderVal" style="color:#c4b5fd;">1.10 m</strong>
+          </div>
+          <input id="altSlider" type="range" min="0.20" max="2.50" step="0.05" value="1.10" />
+          <div class="slider-head" style="margin-top:4px;">
+            <span>🚀 手動飛行速度倍率</span>
+            <strong id="spdSliderVal" style="color:#67e8f9;">1.00 m/s</strong>
+          </div>
+          <input id="spdSlider" type="range" min="0.40" max="1.80" step="0.10" value="1.00" />
+        </div>
+      </section>
+
+      <!-- Dedicated Dual-Pad & Keyboard Flight Controller -->
+      <section class="card">
+        <div class="card-title">
+          <span>🎮 無人機專屬飛行操控台 (Dual-Pad &amp; Keyboard)</span>
+          <span id="kbStatusBadge" class="badge info">鍵盤飛控就緒</span>
+        </div>
+        <div class="frame-toggle">
+          <button id="btnFrameWorld" class="active-btn" onclick="setControlFrame('world')">🗺️ 地圖方向 (W北/S南/A西/D東)</button>
+          <button id="btnFrameBody" onclick="setControlFrame('body')">📷 機頭方向 (W前/S後/A左/D右)</button>
+        </div>
+        <div class="dual-pads">
+          <!-- Left Pad: Horizontal Translation -->
+          <div class="pad-panel">
+            <div class="pad-label" id="leftPadTitle">水平移動 (地圖方向 WASD)</div>
+            <div class="dpad">
+              <button class="empty"></button>
+              <button id="padW" onmousedown="startPadHold('fwd')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('fwd')" ontouchend="stopPadHold()">▲<span class="subkey" id="lblW">W 北</span></button>
+              <button class="empty"></button>
+              <button id="padA" onmousedown="startPadHold('left')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('left')" ontouchend="stopPadHold()">◀<span class="subkey" id="lblA">A 西</span></button>
+              <button class="danger" onclick="emergencyHover()">■<span class="subkey">懸停</span></button>
+              <button id="padD" onmousedown="startPadHold('right')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('right')" ontouchend="stopPadHold()">▶<span class="subkey" id="lblD">D 東</span></button>
+              <button class="empty"></button>
+              <button id="padS" onmousedown="startPadHold('back')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('back')" ontouchend="stopPadHold()">▼<span class="subkey" id="lblS">S 南</span></button>
+              <button class="empty"></button>
+            </div>
+          </div>
+
+          <!-- Right Pad: Altitude & Yaw -->
+          <div class="pad-panel">
+            <div class="pad-label">高度升降 (R/F · ↑/↓) &amp; 偏航 (Q/E · ←/→)</div>
+            <div class="dpad">
+              <button class="empty"></button>
+              <button id="padUp" class="cyan" onmousedown="startPadHold('up')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('up')" ontouchend="stopPadHold()">⬆<span class="subkey">R/↑ 升</span></button>
+              <button class="empty"></button>
+              <button id="padYawL" onmousedown="startPadHold('yawL')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('yawL')" ontouchend="stopPadHold()">↺<span class="subkey">Q/← 左轉</span></button>
+              <button class="primary" onclick="setTargetAltitude(1.10)" title="快速調整至窗戶中心高度 1.10m">🪟<span class="subkey">1.1m</span></button>
+              <button id="padYawR" onmousedown="startPadHold('yawR')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('yawR')" ontouchend="stopPadHold()">↻<span class="subkey">E/→ 右轉</span></button>
+              <button class="empty"></button>
+              <button id="padDown" class="cyan" onmousedown="startPadHold('down')" onmouseup="stopPadHold()" onmouseleave="stopPadHold()" ontouchstart="startPadHold('down')" ontouchend="stopPadHold()">⬇<span class="subkey">F/↓ 降</span></button>
+              <button class="empty"></button>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:0.74rem; color:#94a3b8; line-height:1.45;">
+          快捷鍵：<b>W/A/S/D</b> 水平飛行、<b>R/F</b> 或 <b>↑/↓</b> 升降高度（上限 2.50 m）、<b>Q/E</b> 或 <b>←/→</b> 機頭偏航、<b>Space</b> 急煞懸停、<b>T</b> 起飛、<b>L</b> 降落（支援多鍵同時組合飛行）。
+        </div>
+      </section>
+
+      <!-- 8 Windows Pass-Through Guide -->
+      <section class="card">
+        <div class="card-title">
+          <span>🪟 房屋 8 組窗戶穿越導引 (Windows z=0.50~1.70m)</span>
+          <span style="font-size:0.74rem; color:#94a3b8; font-weight:400;">皆採實體 ODE 碰撞飛行</span>
+        </div>
+        <div class="window-grid" id="windowGrid"></div>
+        <div class="win-action-bar">
+          <span id="selectedWinInfo" style="color:#cbd5e1;">已選擇：<b>N1 北客廳左窗</b> (-3.80, +5.28)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button style="padding:5px 9px; font-size:0.76rem;" onclick="flyToWindowSide('in')">飛至窗內對準</button>
+            <button class="cyan" style="padding:5px 9px; font-size:0.76rem;" onclick="flyThroughSelectedWindow()">🪟 穿越此窗戶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Drone Event Log -->
+      <section class="card">
+        <div class="card-title"><span>📜 無人機飛航日誌 (Flight Event Log)</span></div>
+        <div class="log-box" id="droneLogBox"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Exact 8 real window portals parsed from turtlebot3_house/model.sdf (z = 0.50 ~ 1.70 m)
+    const WINDOWS = [
+      { id: 'N1', name: '北客廳左窗', axis: 'y', coord:  5.275, min: -4.80, max: -2.80, cx: -3.80, cy:  5.275, outX: -3.80, outY:  6.45, inX: -3.80, inY:  4.10 },
+      { id: 'N2', name: '北客廳右窗', axis: 'y', coord:  5.275, min: -2.35, max: -0.20, cx: -1.28, cy:  5.275, outX: -1.28, outY:  6.45, inX: -1.28, inY:  4.10 },
+      { id: 'W1', name: '儲藏室下窗', axis: 'x', coord: -7.500, min: -3.30, max: -2.15, cx: -7.50, cy: -2.730, outX: -8.70, outY: -2.73, inX: -6.30, inY: -2.73 },
+      { id: 'W2', name: '儲藏室上窗', axis: 'x', coord: -7.500, min: -0.95, max:  0.40, cx: -7.50, cy: -0.280, outX: -8.70, outY: -0.28, inX: -6.30, inY: -0.28 },
+      { id: 'W3', name: '左上臥室窗', axis: 'x', coord: -7.500, min:  1.85, max:  3.10, cx: -7.50, cy:  2.480, outX: -8.70, outY:  2.48, inX: -6.30, inY:  2.48 },
+      { id: 'E1', name: '餐廳下窗',   axis: 'x', coord:  7.500, min: -4.70, max: -3.45, cx:  7.50, cy: -4.080, outX:  8.70, outY: -4.08, inX:  6.30, inY: -4.08 },
+      { id: 'E2', name: '餐廳上窗',   axis: 'x', coord:  7.500, min: -2.10, max: -0.50, cx:  7.50, cy: -1.300, outX:  8.70, outY: -1.30, inX:  6.30, inY: -1.30 },
+      { id: 'E3', name: '右上大廳窗', axis: 'x', coord:  7.500, min:  1.30, max:  3.85, cx:  7.50, cy:  2.580, outX:  8.70, outY:  2.58, inX:  6.30, inY:  2.58 },
+    ];
+
+    const MAX_WALL_HEIGHT = 2.50;
+    const VIEW_BOUNDS = { xMin: -10.5, xMax: 10.5, yMin: -7.5, yMax: 8.2 };
+
+    let ros = null;
+    let droneCmdVelBodyTopic = null;
+    let droneCmdVelWorldTopic = null;
+    let droneCommandTopic = null;
+
+    let controlFrame = 'world';  // 'world' or 'body'
+    let flightSpeed = 1.00;
+    let selectedWindowId = 'N1';
+
+    let mapData = null;
+    let mapOffscreen = null;
+    let viewTransform = null;
+
+    let dronePose = null;
+    let droneStatus = null;
+    let droneTrail = [];
+    let gotoMarker = null;
+
+    let leaderPose = null;
+    let followerPose = null;
+    let patrolPose = null;
+
+    let lastWallAlertState = false;
+    let lastCeilingAlertState = false;
+    let lastWinCrossCount = 0;
+
+    // Input state
+    const pressedActions = new Set();
+    let padHoldAction = null;
+    let controlLoopTimer = null;
+    let fpvEnabled = true;
+
+    const mapCanvas = document.getElementById('airspaceCanvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    const altCanvas = document.getElementById('altCanvas');
+    const altCtx = altCanvas.getContext('2d');
+
+    function addLog(msg) {
+      const box = document.getElementById('droneLogBox');
+      const ts = new Date().toLocaleTimeString();
+      box.innerHTML = `[${ts}] ${msg}<br>` + box.innerHTML;
+    }
+
+    function quatToYaw(q) {
+      return Math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    }
+
+    function getFpvUrl() {
+      const host = window.location.hostname || 'localhost';
+      return `http://${host}:8089/stream?topic=/drone/camera/image_raw&type=mjpeg&quality=70&_t=${Date.now()}`;
+    }
+
+    function reloadFpvStream() {
+      const img = document.getElementById('fpvStream');
+      const fb = document.getElementById('fpvFallback');
+      const fbTxt = document.getElementById('fpvFallbackText');
+      if (!fpvEnabled) return;
+      fb.style.display = 'flex';
+      fbTxt.textContent = '正在連線至無人機 FPV 鏡頭串流 (:8089)...';
+      img.onload = () => {
+        fb.style.display = 'none';
+      };
+      img.onerror = () => {
+        fb.style.display = 'flex';
+        fbTxt.textContent = '等待機載 FPV 串流上線（確認 web_video_server :8089 與 Gazebo 已啟動）';
+      };
+      img.src = getFpvUrl();
+    }
+
+    function toggleFpvStream() {
+      fpvEnabled = !fpvEnabled;
+      const btn = document.getElementById('btnToggleFpv');
+      const img = document.getElementById('fpvStream');
+      const fb = document.getElementById('fpvFallback');
+      const fbTxt = document.getElementById('fpvFallbackText');
+      if (fpvEnabled) {
+        btn.textContent = '關閉畫面';
+        reloadFpvStream();
+      } else {
+        btn.textContent = '開啟畫面';
+        img.src = '';
+        fb.style.display = 'flex';
+        fbTxt.textContent = 'FPV 鏡頭畫面已手動暫停（點擊「開啟畫面」恢復）';
+      }
+    }
+
+    function connectRos() {
+      if (ros) {
+        try { ros.close(); } catch (_) {}
+      }
+      const url = document.getElementById('wsUrl').value.trim();
+      const badge = document.getElementById('connBadge');
+      badge.className = 'badge warn';
+      badge.textContent = 'Connecting...';
+
+      ros = new ROSLIB.Ros({ url });
+
+      ros.on('connection', () => {
+        badge.className = 'badge ok';
+        badge.textContent = 'Connected';
+        addLog(`Connected to ROSBridge at ${url}`);
+        setupTopics();
+      });
+
+      ros.on('error', () => {
+        badge.className = 'badge err';
+        badge.textContent = 'Error';
+        addLog('ROSBridge connection error.');
+      });
+
+      ros.on('close', () => {
+        badge.className = 'badge err';
+        badge.textContent = 'Disconnected';
+        addLog('ROSBridge connection closed.');
+      });
+    }
+
+    function setupTopics() {
+      droneCmdVelBodyTopic = new ROSLIB.Topic({
+        ros, name: '/drone/cmd_vel', messageType: 'geometry_msgs/msg/Twist'
+      });
+      droneCmdVelWorldTopic = new ROSLIB.Topic({
+        ros, name: '/drone/cmd_vel_world', messageType: 'geometry_msgs/msg/Twist'
+      });
+      droneCommandTopic = new ROSLIB.Topic({
+        ros, name: '/drone/command', messageType: 'std_msgs/msg/String'
+      });
+
+      // Map occupancy grid
+      const mapSub = new ROSLIB.Topic({
+        ros, name: '/map', messageType: 'nav_msgs/msg/OccupancyGrid', throttle_rate: 1500
+      });
+      mapSub.subscribe((msg) => {
+        mapData = msg;
+        buildMapBitmap(msg);
+        drawAirspace();
+      });
+
+      // Drone 3D odometry
+      const droneOdomSub = new ROSLIB.Topic({
+        ros, name: '/drone/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 80
+      });
+      droneOdomSub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        dronePose = {
+          x: p.position.x,
+          y: p.position.y,
+          z: p.position.z,
+          yaw: quatToYaw(p.orientation)
+        };
+        const lastPt = droneTrail[droneTrail.length - 1];
+        if (!lastPt || Math.hypot(lastPt.x - dronePose.x, lastPt.y - dronePose.y) > 0.08) {
+          droneTrail.push({ x: dronePose.x, y: dronePose.y, z: dronePose.z });
+          if (droneTrail.length > 260) droneTrail.shift();
+        }
+        drawAirspace();
+        drawAltitudeGauge();
+      });
+
+      // Drone JSON status telemetry
+      const droneStatusSub = new ROSLIB.Topic({
+        ros, name: '/drone/status', messageType: 'std_msgs/msg/String'
+      });
+      droneStatusSub.subscribe((msg) => {
+        try {
+          droneStatus = JSON.parse(msg.data);
+          updateTelemetryUI(droneStatus);
+          drawAirspace();
+          drawAltitudeGauge();
+        } catch (_) {}
+      });
+
+      // Ground robots (subtle spatial context on tactical airspace map)
+      const r1Sub = new ROSLIB.Topic({
+        ros, name: '/amcl_pose', messageType: 'geometry_msgs/msg/PoseWithCovarianceStamped', throttle_rate: 300
+      });
+      r1Sub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        leaderPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        drawAirspace();
+      });
+
+      const r2Sub = new ROSLIB.Topic({
+        ros, name: '/robot_2/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 350
+      });
+      r2Sub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        followerPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        drawAirspace();
+      });
+
+      const r3Sub = new ROSLIB.Topic({
+        ros, name: '/robot_3/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 350
+      });
+      r3Sub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        patrolPose = { x: p.position.x, y: p.position.y, yaw: quatToYaw(p.orientation) };
+        drawAirspace();
+      });
+    }
+
+    function updateTelemetryUI(st) {
+      const fb = document.getElementById('flightBadge');
+      fb.textContent = st.state || 'UNKNOWN';
+      fb.className = 'badge ' + (
+        st.wall_contact ? 'warn' :
+        st.ceiling_limited ? 'err' :
+        st.state === 'LANDED' ? 'info' :
+        st.armed ? 'ok' : 'violet'
+      );
+
+      const zoneTxt = st.zone === 'OUTDOOR' ? '🌤️ 室外 OUTDOOR' : '🏠 室內 INDOOR';
+      document.getElementById('valPosXY').textContent = `(${st.x.toFixed(2)}, ${st.y.toFixed(2)}) · ${zoneTxt}`;
+      document.getElementById('zonePill').textContent = `空域：${zoneTxt}`;
+
+      const maxH = st.max_wall_height || MAX_WALL_HEIGHT;
+      document.getElementById('valAlt').textContent =
+        `機頂 ${st.top_z.toFixed(2)} m / 中心 ${st.z.toFixed(2)} m (上限 ${maxH.toFixed(2)}m)`;
+
+      const deg = (st.yaw * 180 / Math.PI).toFixed(0);
+      document.getElementById('valVelYaw').textContent =
+        `${deg}° · XY ${st.speed_xy.toFixed(2)} m/s · Z ${st.vz.toFixed(2)} m/s`;
+
+      const wallEl = document.getElementById('valWall');
+      if (st.wall_contact) {
+        wallEl.textContent = `🟠 牆面阻擋 (${st.contact_name || 'Wall'})`;
+        wallEl.style.color = '#fb923c';
+      } else {
+        wallEl.textContent = '🟢 淨空 (無碰撞)';
+        wallEl.style.color = '#86efac';
+      }
+
+      const ceilEl = document.getElementById('valCeiling');
+      if (st.ceiling_limited) {
+        ceilEl.textContent = `🔴 已達最高牆高 (${maxH.toFixed(2)} m)`;
+        ceilEl.style.color = '#fca5a5';
+      } else {
+        ceilEl.textContent = `🟢 正常 (距頂 ${(maxH - st.top_z).toFixed(2)} m)`;
+        ceilEl.style.color = '#7dd3fc';
+      }
+
+      const winEl = document.getElementById('valWindowBand');
+      if (st.in_window_band) {
+        winEl.textContent = '🟢 位於窗戶開口高度，可穿窗';
+        winEl.style.color = '#86efac';
+      } else {
+        winEl.textContent = st.top_z > 1.695 ? '⚠️ 過高 (需降至 < 1.62m)' : '⚠️ 過低 (需升至 > 0.58m)';
+        winEl.style.color = '#fde047';
+      }
+
+      const wBadge = document.getElementById('winCrossBadge');
+      wBadge.textContent = `穿窗次數：${st.window_cross_count || 0}`;
+      wBadge.className = 'badge ' + ((st.window_cross_count || 0) > 0 ? 'ok' : 'info');
+
+      const banner = document.getElementById('valDroneMsg');
+      banner.textContent = st.message || '--';
+      banner.className = 'status-banner' + (
+        st.wall_contact ? ' alert-wall' :
+        st.ceiling_limited ? ' alert-ceiling' :
+        (st.message && st.message.includes('成功穿越窗戶')) ? ' alert-window' : ''
+      );
+
+      // Update FPV HUD overlay
+      document.getElementById('hudTopLeft').textContent =
+        `FPV · TOP ${st.top_z.toFixed(2)}m (CTR ${st.z.toFixed(2)}m)`;
+      document.getElementById('hudTopRight').textContent = `YAW ${deg}° · ${st.zone}`;
+      document.getElementById('hudBotLeft').textContent =
+        st.wall_contact ? `WALL BLOCK: ${st.contact_name}` :
+        (st.ceiling_limited ? `CEILING LIMIT ${maxH.toFixed(2)}m` : `CEILING ${maxH.toFixed(2)}m`);
+      document.getElementById('hudBotRight').textContent =
+        st.in_window_band ? 'WINDOW BAND: OK' : 'WINDOW BAND: ADJUST Z';
+
+      // Edge-triggered flight log events
+      if (st.wall_contact && !lastWallAlertState) {
+        addLog(`🟠 牆面碰撞阻擋 (${st.contact_name || 'Wall'}) — ODE 物理禁止穿牆`);
+      }
+      lastWallAlertState = !!st.wall_contact;
+
+      if (st.ceiling_limited && !lastCeilingAlertState) {
+        addLog(`🔴 已達最高牆面高度上限 (機頂 ${maxH.toFixed(2)} m)，禁止繼續爬升`);
+      }
+      lastCeilingAlertState = !!st.ceiling_limited;
+
+      if ((st.window_cross_count || 0) > lastWinCrossCount) {
+        lastWinCrossCount = st.window_cross_count;
+        addLog(`🪟 成功穿越窗戶：${st.last_window_crossed || ''}（累計 ${lastWinCrossCount} 次）`);
+      }
+
+      if (!st.auto_target_active) {
+        gotoMarker = null;
+      }
+    }
+
+    function sendDroneCmd(cmd) {
+      if (!droneCommandTopic) {
+        addLog('❗ 尚未連線至 ROSBridge (:9090)');
+        return;
+      }
+      droneCommandTopic.publish(new ROSLIB.Message({ data: cmd }));
+      addLog(`發送指令：/drone/command = "${cmd}"`);
+    }
+
+    function setTargetAltitude(alt) {
+      const clamped = Math.max(0.20, Math.min(MAX_WALL_HEIGHT, alt));
+      document.getElementById('altSlider').value = clamped.toFixed(2);
+      document.getElementById('altSliderVal').textContent = `${clamped.toFixed(2)} m`;
+      sendDroneCmd(`set_alt:${clamped.toFixed(2)}`);
+    }
+
+    function emergencyHover() {
+      pressedActions.clear();
+      padHoldAction = null;
+      gotoMarker = null;
+      publishFlightTwist(0, 0, 0, 0);
+      sendDroneCmd('hover');
+      updatePadHighlights();
+    }
+
+    function setControlFrame(frame) {
+      controlFrame = frame;
+      document.getElementById('btnFrameWorld').classList.toggle('active-btn', frame === 'world');
+      document.getElementById('btnFrameBody').classList.toggle('active-btn', frame === 'body');
+      document.getElementById('leftPadTitle').textContent =
+        frame === 'world' ? '水平移動 (地圖方向 WASD)' : '水平移動 (機頭方向 WASD)';
+      document.getElementById('lblW').textContent = frame === 'world' ? 'W 北' : 'W 前';
+      document.getElementById('lblS').textContent = frame === 'world' ? 'S 南' : 'S 後';
+      document.getElementById('lblA').textContent = frame === 'world' ? 'A 西' : 'A 左';
+      document.getElementById('lblD').textContent = frame === 'world' ? 'D 東' : 'D 右';
+      addLog(`切換操控參考座標：${frame === 'world' ? '地圖方向 (World)' : '機頭方向 (FPV Body)'}`);
+    }
+
+    function publishFlightTwist(vx, vy, vz, yawRate) {
+      const topic = (controlFrame === 'world') ? droneCmdVelWorldTopic : droneCmdVelBodyTopic;
+      if (!topic) return;
+      topic.publish(new ROSLIB.Message({
+        linear: { x: vx, y: vy, z: vz },
+        angular: { x: 0, y: 0, z: yawRate }
+      }));
+    }
+
+    function computeCurrentTwist() {
+      const active = new Set(pressedActions);
+      if (padHoldAction) active.add(padHoldAction);
+
+      let vx = 0, vy = 0, vz = 0, yawRate = 0;
+      const spd = flightSpeed;
+      const zSpd = Math.min(1.0, Math.max(0.55, spd * 0.75));
+      const ySpd = 1.35;
+
+      if (controlFrame === 'world') {
+        // World frame: +X East (D), -X West (A), +Y North (W), -Y South (S)
+        if (active.has('fwd'))   vy += spd;
+        if (active.has('back'))  vy -= spd;
+        if (active.has('right')) vx += spd;
+        if (active.has('left'))  vx -= spd;
+      } else {
+        // Body frame: +X Forward (W), -X Backward (S), +Y Strafe Left (A), -Y Strafe Right (D)
+        if (active.has('fwd'))   vx += spd;
+        if (active.has('back'))  vx -= spd;
+        if (active.has('left'))  vy += spd;
+        if (active.has('right')) vy -= spd;
+      }
+
+      if (active.has('up'))   vz += zSpd;
+      if (active.has('down')) vz -= zSpd;
+      if (active.has('yawL')) yawRate += ySpd;
+      if (active.has('yawR')) yawRate -= ySpd;
+
+      // Normalize horizontal diagonal vector so diagonal isn't sqrt(2) faster
+      const hMag = Math.hypot(vx, vy);
+      if (hMag > spd) {
+        vx = (vx / hMag) * spd;
+        vy = (vy / hMag) * spd;
+      }
+      return { vx, vy, vz, yawRate, activeCount: active.size };
+    }
+
+    function ensureControlLoop() {
+      const cur = computeCurrentTwist();
+      if (cur.activeCount > 0) {
+        publishFlightTwist(cur.vx, cur.vy, cur.vz, cur.yawRate);
+        if (!controlLoopTimer) {
+          controlLoopTimer = setInterval(() => {
+            const c = computeCurrentTwist();
+            if (c.activeCount === 0) {
+              clearInterval(controlLoopTimer);
+              controlLoopTimer = null;
+              publishFlightTwist(0, 0, 0, 0);
+              return;
+            }
+            publishFlightTwist(c.vx, c.vy, c.vz, c.yawRate);
+          }, 75);
+        }
+      } else {
+        if (controlLoopTimer) {
+          clearInterval(controlLoopTimer);
+          controlLoopTimer = null;
+        }
+        publishFlightTwist(0, 0, 0, 0);
+      }
+      updatePadHighlights();
+    }
+
+    function startPadHold(action) {
+      padHoldAction = action;
+      ensureControlLoop();
+    }
+
+    function stopPadHold() {
+      if (!padHoldAction) return;
+      padHoldAction = null;
+      ensureControlLoop();
+    }
+
+    function updatePadHighlights() {
+      const active = new Set(pressedActions);
+      if (padHoldAction) active.add(padHoldAction);
+      document.getElementById('padW').classList.toggle('active-btn', active.has('fwd'));
+      document.getElementById('padS').classList.toggle('active-btn', active.has('back'));
+      document.getElementById('padA').classList.toggle('active-btn', active.has('left'));
+      document.getElementById('padD').classList.toggle('active-btn', active.has('right'));
+      document.getElementById('padUp').classList.toggle('active-btn', active.has('up'));
+      document.getElementById('padDown').classList.toggle('active-btn', active.has('down'));
+      document.getElementById('padYawL').classList.toggle('active-btn', active.has('yawL'));
+      document.getElementById('padYawR').classList.toggle('active-btn', active.has('yawR'));
+
+      const kb = document.getElementById('kbStatusBadge');
+      if (active.size > 0) {
+        const c = computeCurrentTwist();
+        kb.className = 'badge ok';
+        kb.textContent = `飛控輸入中 (XY:${Math.hypot(c.vx, c.vy).toFixed(1)} Z:${c.vz.toFixed(1)})`;
+      } else {
+        kb.className = 'badge info';
+        kb.textContent = '鍵盤飛控就緒 (WASD + R/F + Q/E)';
+      }
+    }
+
+    function mapKeyToAction(e) {
+      switch (e.key) {
+        case 'w': case 'W': return 'fwd';
+        case 's': case 'S': return 'back';
+        case 'a': case 'A': return 'left';
+        case 'd': case 'D': return 'right';
+        case 'r': case 'R': case 'ArrowUp': return 'up';
+        case 'f': case 'F': case 'ArrowDown': return 'down';
+        case 'q': case 'Q': case 'ArrowLeft': return 'yawL';
+        case 'e': case 'E': case 'ArrowRight': return 'yawR';
+        default: return null;
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        emergencyHover();
+        return;
+      }
+      if (e.key === 't' || e.key === 'T') {
+        e.preventDefault();
+        sendDroneCmd('takeoff');
+        return;
+      }
+      if (e.key === 'l' || e.key === 'L') {
+        e.preventDefault();
+        sendDroneCmd('land');
+        return;
+      }
+      const act = mapKeyToAction(e);
+      if (!act) return;
+      e.preventDefault();
+      if (!pressedActions.has(act)) {
+        pressedActions.add(act);
+        ensureControlLoop();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const act = mapKeyToAction(e);
+      if (!act) return;
+      if (pressedActions.delete(act)) {
+        ensureControlLoop();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (pressedActions.size > 0 || padHoldAction) {
+        pressedActions.clear();
+        padHoldAction = null;
+        ensureControlLoop();
+      }
+    });
+
+    // Window Pass-Through Guide
+    function buildWindowButtons() {
+      const grid = document.getElementById('windowGrid');
+      grid.innerHTML = '';
+      WINDOWS.forEach((w) => {
+        const btn = document.createElement('button');
+        btn.className = 'win-btn' + (w.id === selectedWindowId ? ' selected' : '');
+        btn.id = `win-btn-${w.id}`;
+        btn.innerHTML = `<span class="wid">${w.id}</span><span class="wdesc">${w.name}</span>`;
+        btn.onclick = () => selectWindow(w.id);
+        grid.appendChild(btn);
+      });
+      updateSelectedWindowInfo();
+    }
+
+    function selectWindow(winId) {
+      selectedWindowId = winId;
+      WINDOWS.forEach((w) => {
+        const el = document.getElementById(`win-btn-${w.id}`);
+        if (el) el.classList.toggle('selected', w.id === winId);
+      });
+      updateSelectedWindowInfo();
+      drawAirspace();
+    }
+
+    function updateSelectedWindowInfo() {
+      const w = WINDOWS.find((item) => item.id === selectedWindowId) || WINDOWS[0];
+      document.getElementById('selectedWinInfo').innerHTML =
+        `已選擇：<b>${w.id} ${w.name}</b> (${w.cx.toFixed(2)}, ${w.cy.toFixed(2)}, z=0.50~1.70m)`;
+    }
+
+    function flyToWindowSide(side) {
+      const w = WINDOWS.find((item) => item.id === selectedWindowId) || WINDOWS[0];
+      const tx = side === 'out' ? w.outX : w.inX;
+      const ty = side === 'out' ? w.outY : w.inY;
+      gotoMarker = { x: tx, y: ty, z: 1.10 };
+      sendDroneCmd(`goto:${tx.toFixed(2)},${ty.toFixed(2)},1.10`);
+      drawAirspace();
+    }
+
+    function flyThroughSelectedWindow() {
+      const w = WINDOWS.find((item) => item.id === selectedWindowId) || WINDOWS[0];
+      const indoor = droneStatus ? (droneStatus.zone === 'INDOOR') : true;
+      // Fly straight to the OPPOSITE side of the window at window center height 1.10 m
+      const tx = indoor ? w.outX : w.inX;
+      const ty = indoor ? w.outY : w.inY;
+      gotoMarker = { x: tx, y: ty, z: 1.10 };
+      sendDroneCmd(`goto:${tx.toFixed(2)},${ty.toFixed(2)},1.10`);
+      addLog(`🪟 執行穿越窗戶 ${w.id} (${w.name}) → 目標 (${tx.toFixed(2)}, ${ty.toFixed(2)}, z=1.10m)`);
+      drawAirspace();
+    }
+
+    function clearTrail() {
+      droneTrail = [];
+      drawAirspace();
+    }
+
+    // Map Rendering (House OccupancyGrid + Outdoor Airspace + 8 Windows + Drone)
+    function buildMapBitmap(grid) {
+      const w = grid.info.width;
+      const h = grid.info.height;
+      mapOffscreen = document.createElement('canvas');
+      mapOffscreen.width = w;
+      mapOffscreen.height = h;
+      const mctx = mapOffscreen.getContext('2d');
+      const img = mctx.createImageData(w, h);
+      const data = grid.data;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const srcIdx = (h - 1 - y) * w + x;
+          const dstIdx = (y * w + x) * 4;
+          const val = data[srcIdx];
+          let r = 18, g = 28, b = 48, a = 120; // unknown
+          if (val === 0) { r = 226; g = 232; b = 240; a = 240; }       // indoor free
+          else if (val >= 65) { r = 15; g = 23; b = 42; a = 255; }     // solid wall
+          else if (val > 0) {
+            const shade = Math.round(210 - val * 1.8);
+            r = shade; g = shade; b = shade; a = 230;
+          }
+          img.data[dstIdx] = r;
+          img.data[dstIdx + 1] = g;
+          img.data[dstIdx + 2] = b;
+          img.data[dstIdx + 3] = a;
+        }
+      }
+      mctx.putImageData(img, 0, 0);
+    }
+
+    function worldToCanvas(wx, wy) {
+      if (!viewTransform) return null;
+      const { xMin, yMax, offsetX, offsetY, scale } = viewTransform;
+      return {
+        x: offsetX + (wx - xMin) * scale,
+        y: offsetY + (yMax - wy) * scale
+      };
+    }
+
+    function canvasToWorld(cx, cy) {
+      if (!viewTransform) return null;
+      const { xMin, yMax, offsetX, offsetY, scale } = viewTransform;
+      return {
+        x: xMin + (cx - offsetX) / scale,
+        y: yMax - (cy - offsetY) / scale
+      };
+    }
+
+    function drawAirspace() {
+      const cw = mapCanvas.width;
+      const ch = mapCanvas.height;
+      mapCtx.fillStyle = '#070e1d';
+      mapCtx.fillRect(0, 0, cw, ch);
+
+      const spanX = VIEW_BOUNDS.xMax - VIEW_BOUNDS.xMin;
+      const spanY = VIEW_BOUNDS.yMax - VIEW_BOUNDS.yMin;
+      const pad = 18;
+      const scale = Math.min((cw - pad * 2) / spanX, (ch - pad * 2) / spanY);
+      const drawW = spanX * scale;
+      const drawH = spanY * scale;
+      const offsetX = (cw - drawW) / 2;
+      const offsetY = (ch - drawH) / 2;
+
+      viewTransform = {
+        xMin: VIEW_BOUNDS.xMin,
+        yMax: VIEW_BOUNDS.yMax,
+        offsetX, offsetY, scale
+      };
+
+      // Subtle outdoor airspace grid (every 1m)
+      mapCtx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+      mapCtx.lineWidth = 1;
+      for (let gx = Math.ceil(VIEW_BOUNDS.xMin); gx <= Math.floor(VIEW_BOUNDS.xMax); gx++) {
+        const p1 = worldToCanvas(gx, VIEW_BOUNDS.yMin);
+        const p2 = worldToCanvas(gx, VIEW_BOUNDS.yMax);
+        mapCtx.beginPath(); mapCtx.moveTo(p1.x, p1.y); mapCtx.lineTo(p2.x, p2.y); mapCtx.stroke();
+      }
+      for (let gy = Math.ceil(VIEW_BOUNDS.yMin); gy <= Math.floor(VIEW_BOUNDS.yMax); gy++) {
+        const p1 = worldToCanvas(VIEW_BOUNDS.xMin, gy);
+        const p2 = worldToCanvas(VIEW_BOUNDS.xMax, gy);
+        mapCtx.beginPath(); mapCtx.moveTo(p1.x, p1.y); mapCtx.lineTo(p2.x, p2.y); mapCtx.stroke();
+      }
+
+      // Label outdoor sky margin
+      mapCtx.fillStyle = 'rgba(148, 163, 184, 0.38)';
+      mapCtx.font = 'bold 12px sans-serif';
+      const skyTop = worldToCanvas(-9.8, 7.2);
+      mapCtx.fillText('🌤️ 屋外空域 OUTDOOR AIRSPACE（可由 8 組窗戶自由飛出 / 飛入）', skyTop.x, skyTop.y);
+
+      // Draw /map occupancy grid at exact world coordinates
+      if (mapData && mapOffscreen) {
+        const res = mapData.info.resolution;
+        const ox = mapData.info.origin.position.x;
+        const oy = mapData.info.origin.position.y;
+        const mw = mapData.info.width * res;
+        const mh = mapData.info.height * res;
+        const topLeft = worldToCanvas(ox, oy + mh);
+        mapCtx.imageSmoothingEnabled = false;
+        mapCtx.drawImage(mapOffscreen, topLeft.x, topLeft.y, mw * scale, mh * scale);
+      } else {
+        // Fallback house outline before /map arrives
+        const tl = worldToCanvas(-7.5, 5.275);
+        const br = worldToCanvas(7.5, -5.275);
+        mapCtx.strokeStyle = '#64748b';
+        mapCtx.lineWidth = 3;
+        mapCtx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      }
+
+      // Highlight 1.00m low divider wall (Wall_108) where drone can fly OVER at z > 1.08m
+      const lw1 = worldToCanvas(-5.15, -0.175);
+      const lw2 = worldToCanvas(2.30, -0.175);
+      mapCtx.save();
+      mapCtx.strokeStyle = '#f59e0b';
+      mapCtx.lineWidth = 3;
+      mapCtx.setLineDash([6, 4]);
+      mapCtx.beginPath();
+      mapCtx.moveTo(lw1.x, lw1.y);
+      mapCtx.lineTo(lw2.x, lw2.y);
+      mapCtx.stroke();
+      mapCtx.restore();
+
+      // Highlight all 8 real windows in glowing sky-blue
+      WINDOWS.forEach((w) => {
+        const isSel = (w.id === selectedWindowId);
+        let p1, p2;
+        if (w.axis === 'y') {
+          p1 = worldToCanvas(w.min, w.coord);
+          p2 = worldToCanvas(w.max, w.coord);
+        } else {
+          p1 = worldToCanvas(w.coord, w.min);
+          p2 = worldToCanvas(w.coord, w.max);
+        }
+        mapCtx.save();
+        mapCtx.strokeStyle = isSel ? '#fde047' : '#38bdf8';
+        mapCtx.lineWidth = isSel ? 7 : 5;
+        mapCtx.lineCap = 'round';
+        mapCtx.shadowColor = isSel ? '#fde047' : '#38bdf8';
+        mapCtx.shadowBlur = isSel ? 12 : 6;
+        mapCtx.beginPath();
+        mapCtx.moveTo(p1.x, p1.y);
+        mapCtx.lineTo(p2.x, p2.y);
+        mapCtx.stroke();
+        mapCtx.restore();
+
+        // Window tag
+        const pc = worldToCanvas(w.cx, w.cy);
+        const ox = w.axis === 'x' ? (w.coord < 0 ? -24 : 18) : 0;
+        const oy = w.axis === 'y' ? -14 : 4;
+        mapCtx.fillStyle = isSel ? '#fde047' : '#7dd3fc';
+        mapCtx.font = 'bold 11px sans-serif';
+        mapCtx.textAlign = 'center';
+        mapCtx.fillText(w.id, pc.x + ox, pc.y + oy);
+      });
+      mapCtx.textAlign = 'left';
+
+      // Subtle ground robots for reference
+      const drawGroundRef = (pose, color, tag) => {
+        if (!pose) return;
+        const p = worldToCanvas(pose.x, pose.y);
+        mapCtx.save();
+        mapCtx.globalAlpha = 0.72;
+        mapCtx.fillStyle = color;
+        mapCtx.beginPath();
+        mapCtx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+        mapCtx.fill();
+        mapCtx.font = 'bold 10px sans-serif';
+        mapCtx.fillText(tag, p.x + 8, p.y + 3);
+        mapCtx.restore();
+      };
+      drawGroundRef(patrolPose, '#22c55e', 'R3');
+      drawGroundRef(followerPose, '#06b6d4', 'R2');
+      drawGroundRef(leaderPose, '#f97316', 'R1');
+
+      // Draw Drone flight breadcrumb trail
+      if (droneTrail.length > 1) {
+        mapCtx.save();
+        mapCtx.beginPath();
+        droneTrail.forEach((pt, idx) => {
+          const c = worldToCanvas(pt.x, pt.y);
+          if (idx === 0) mapCtx.moveTo(c.x, c.y);
+          else mapCtx.lineTo(c.x, c.y);
+        });
+        mapCtx.strokeStyle = 'rgba(236, 72, 153, 0.72)';
+        mapCtx.lineWidth = 2.5;
+        mapCtx.stroke();
+        mapCtx.restore();
+      }
+
+      // Draw Go-To target marker
+      if (gotoMarker) {
+        const g = worldToCanvas(gotoMarker.x, gotoMarker.y);
+        mapCtx.save();
+        mapCtx.strokeStyle = '#fde047';
+        mapCtx.lineWidth = 2;
+        mapCtx.setLineDash([4, 3]);
+        mapCtx.beginPath();
+        mapCtx.arc(g.x, g.y, 11, 0, Math.PI * 2);
+        mapCtx.stroke();
+        mapCtx.fillStyle = '#fde047';
+        mapCtx.font = 'bold 10px sans-serif';
+        mapCtx.fillText(`TARGET z=${gotoMarker.z.toFixed(1)}m`, g.x + 13, g.y - 6);
+        mapCtx.restore();
+      }
+
+      // Draw Drone Quadcopter Icon + FOV cone + safety halos
+      if (dronePose) {
+        const dp = worldToCanvas(dronePose.x, dronePose.y);
+        const isWall = droneStatus && droneStatus.wall_contact;
+        const isCeil = droneStatus && droneStatus.ceiling_limited;
+
+        // Safety alert halo
+        if (isWall || isCeil) {
+          mapCtx.save();
+          mapCtx.beginPath();
+          mapCtx.arc(dp.x, dp.y, 22, 0, Math.PI * 2);
+          mapCtx.strokeStyle = isWall ? '#f97316' : '#ef4444';
+          mapCtx.lineWidth = 3;
+          mapCtx.setLineDash([4, 3]);
+          mapCtx.stroke();
+          mapCtx.restore();
+        }
+
+        // FPV Camera FOV Cone
+        mapCtx.save();
+        mapCtx.translate(dp.x, dp.y);
+        mapCtx.rotate(-dronePose.yaw);
+        mapCtx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+        mapCtx.beginPath();
+        mapCtx.moveTo(0, 0);
+        mapCtx.arc(0, 0, 52, -0.58, 0.58);
+        mapCtx.closePath();
+        mapCtx.fill();
+
+        // X-frame arms
+        mapCtx.strokeStyle = '#e2e8f0';
+        mapCtx.lineWidth = 2.5;
+        mapCtx.beginPath();
+        mapCtx.moveTo(-9, -9); mapCtx.lineTo(9, 9);
+        mapCtx.moveTo(-9, 9); mapCtx.lineTo(9, -9);
+        mapCtx.stroke();
+
+        // 4 Rotors (Front cyan, Rear magenta)
+        const rotors = [
+          { x: 9, y: -9, c: '#22d3ee' },
+          { x: 9, y:  9, c: '#22d3ee' },
+          { x: -9, y: -9, c: '#f43f5e' },
+          { x: -9, y:  9, c: '#f43f5e' }
+        ];
+        rotors.forEach((rt) => {
+          mapCtx.beginPath();
+          mapCtx.arc(rt.x, rt.y, 4.5, 0, Math.PI * 2);
+          mapCtx.fillStyle = rt.c;
+          mapCtx.fill();
+        });
+
+        // Central canopy & heading arrow
+        mapCtx.beginPath();
+        mapCtx.arc(0, 0, 6, 0, Math.PI * 2);
+        mapCtx.fillStyle = '#ec4899';
+        mapCtx.fill();
+        mapCtx.strokeStyle = '#ffffff';
+        mapCtx.lineWidth = 1.5;
+        mapCtx.stroke();
+
+        mapCtx.beginPath();
+        mapCtx.moveTo(5, 0);
+        mapCtx.lineTo(17, 0);
+        mapCtx.strokeStyle = '#67e8f9';
+        mapCtx.lineWidth = 2.5;
+        mapCtx.stroke();
+        mapCtx.restore();
+
+        // Altitude label next to drone
+        const topZ = droneStatus ? droneStatus.top_z : (dronePose.z + 0.07);
+        mapCtx.fillStyle = '#f472b6';
+        mapCtx.font = 'bold 11px sans-serif';
+        mapCtx.fillText(`UAV z=${dronePose.z.toFixed(2)}m (頂${topZ.toFixed(2)}m)`, dp.x + 15, dp.y - 12);
+      }
+    }
+
+    // Altitude Profile Canvas (0.00m -> 2.50m Wall Ceiling + Window Band 0.50~1.70m)
+    function drawAltitudeGauge() {
+      const w = altCanvas.width;
+      const h = altCanvas.height;
+      altCtx.fillStyle = '#060b16';
+      altCtx.fillRect(0, 0, w, h);
+
+      const maxScale = 2.75;
+      const topPad = 16;
+      const botPad = 18;
+      const barX = 48;
+      const barW = 72;
+      const barH = h - topPad - botPad;
+      const zToY = (z) => topPad + barH * (1 - z / maxScale);
+
+      // Prohibited zone above tallest wall (> 2.50m)
+      const yCeil = zToY(2.50);
+      altCtx.fillStyle = 'rgba(239, 68, 68, 0.24)';
+      altCtx.fillRect(barX, topPad, barW, yCeil - topPad);
+
+      // Window header zone (1.70 ~ 2.50m)
+      const yWinTop = zToY(1.70);
+      altCtx.fillStyle = 'rgba(100, 116, 139, 0.30)';
+      altCtx.fillRect(barX, yCeil, barW, yWinTop - yCeil);
+
+      // Window open pass-through band (0.50 ~ 1.70m)
+      const yWinBot = zToY(0.50);
+      altCtx.fillStyle = 'rgba(34, 197, 94, 0.26)';
+      altCtx.fillRect(barX, yWinTop, barW, yWinBot - yWinTop);
+
+      // Window sill zone (0.00 ~ 0.50m)
+      const yGround = zToY(0.0);
+      altCtx.fillStyle = 'rgba(100, 116, 139, 0.35)';
+      altCtx.fillRect(barX, yWinBot, barW, yGround - yWinBot);
+
+      // Bar border
+      altCtx.strokeStyle = '#334155';
+      altCtx.lineWidth = 1.5;
+      altCtx.strokeRect(barX, topPad, barW, barH);
+
+      // Reference horizontal ticks
+      const ticks = [
+        { z: 2.50, label: '2.50m 上限', color: '#ef4444', bold: true },
+        { z: 1.70, label: '1.70m 窗頂', color: '#86efac', bold: false },
+        { z: 1.00, label: '1.00m 矮牆', color: '#f59e0b', bold: false },
+        { z: 0.50, label: '0.50m 窗台', color: '#86efac', bold: false },
+        { z: 0.00, label: '0.00m 地面', color: '#94a3b8', bold: false }
+      ];
+      ticks.forEach((t) => {
+        const yy = zToY(t.z);
+        altCtx.strokeStyle = t.color;
+        altCtx.lineWidth = t.bold ? 2.5 : 1;
+        altCtx.beginPath();
+        altCtx.moveTo(barX - 4, yy);
+        altCtx.lineTo(barX + barW + 4, yy);
+        altCtx.stroke();
+
+        altCtx.fillStyle = t.color;
+        altCtx.font = (t.bold ? 'bold ' : '') + '10px sans-serif';
+        altCtx.fillText(t.label, barX + barW + 8, yy + 3);
+      });
+
+      // Left axis numbers
+      altCtx.fillStyle = '#64748b';
+      altCtx.font = '10px monospace';
+      [0.0, 0.5, 1.0, 1.5, 2.0, 2.5].forEach((zv) => {
+        altCtx.fillText(`${zv.toFixed(1)}m`, 8, zToY(zv) + 3);
+      });
+
+      // Inside-bar labels
+      altCtx.fillStyle = 'rgba(134, 239, 172, 0.85)';
+      altCtx.font = 'bold 10px sans-serif';
+      altCtx.textAlign = 'center';
+      altCtx.fillText('🪟 可穿窗', barX + barW / 2, zToY(1.15));
+      altCtx.fillStyle = 'rgba(252, 165, 165, 0.9)';
+      altCtx.fillText('禁飛區', barX + barW / 2, topPad + 11);
+      altCtx.textAlign = 'left';
+
+      // Target altitude dashed indicator
+      if (droneStatus && typeof droneStatus.target_z === 'number') {
+        const ty = zToY(droneStatus.target_z);
+        altCtx.save();
+        altCtx.strokeStyle = '#a78bfa';
+        altCtx.setLineDash([3, 2]);
+        altCtx.lineWidth = 1.5;
+        altCtx.beginPath();
+        altCtx.moveTo(barX, ty);
+        altCtx.lineTo(barX + barW, ty);
+        altCtx.stroke();
+        altCtx.restore();
+      }
+
+      // Live drone body thickness [bottom_z, top_z]
+      const curZ = droneStatus ? droneStatus.z : (dronePose ? dronePose.z : 1.10);
+      const topZ = droneStatus ? droneStatus.top_z : Math.min(2.50, curZ + 0.07);
+      const botZ = droneStatus ? droneStatus.bottom_z : Math.max(0.0, curZ - 0.07);
+      const yTop = zToY(topZ);
+      const yBot = zToY(botZ);
+      const isCeil = droneStatus && droneStatus.ceiling_limited;
+
+      altCtx.fillStyle = isCeil ? '#ef4444' : '#ec4899';
+      altCtx.fillRect(barX + 8, yTop, barW - 16, Math.max(8, yBot - yTop));
+      altCtx.strokeStyle = '#ffffff';
+      altCtx.lineWidth = 1.5;
+      altCtx.strokeRect(barX + 8, yTop, barW - 16, Math.max(8, yBot - yTop));
+
+      altCtx.fillStyle = '#ffffff';
+      altCtx.font = 'bold 10px monospace';
+      altCtx.textAlign = 'center';
+      altCtx.fillText(`${topZ.toFixed(2)}m`, barX + barW / 2, yTop - 4);
+      altCtx.textAlign = 'left';
+    }
+
+    // Click on Airspace Map -> Click window or Fly-To coordinate
+    mapCanvas.addEventListener('click', (evt) => {
+      if (!viewTransform) return;
+      const rect = mapCanvas.getBoundingClientRect();
+      const cx = (evt.clientX - rect.left) * (mapCanvas.width / rect.width);
+      const cy = (evt.clientY - rect.top) * (mapCanvas.height / rect.height);
+
+      // Check if clicked near one of the 8 windows
+      for (const w of WINDOWS) {
+        const pw = worldToCanvas(w.cx, w.cy);
+        if (pw && Math.hypot(cx - pw.x, cy - pw.y) <= 18) {
+          selectWindow(w.id);
+          addLog(`已選取窗戶 ${w.id} (${w.name})，可點「🪟 穿越此窗戶」或手動飛越`);
+          return;
+        }
+      }
+
+      if (!document.getElementById('chkMapClickGoto').checked) return;
+      const pt = canvasToWorld(cx, cy);
+      if (!pt) return;
+      const gz = droneStatus ? Math.max(0.20, Math.min(2.43, droneStatus.z)) : 1.10;
+      gotoMarker = { x: pt.x, y: pt.y, z: gz };
+      sendDroneCmd(`goto:${pt.x.toFixed(2)},${pt.y.toFixed(2)},${gz.toFixed(2)}`);
+      drawAirspace();
+    });
+
+    // Sliders
+    document.getElementById('altSlider').addEventListener('input', (e) => {
+      document.getElementById('altSliderVal').textContent = `${parseFloat(e.target.value).toFixed(2)} m`;
+    });
+    document.getElementById('altSlider').addEventListener('change', (e) => {
+      setTargetAltitude(parseFloat(e.target.value));
+    });
+    document.getElementById('spdSlider').addEventListener('input', (e) => {
+      flightSpeed = parseFloat(e.target.value);
+      document.getElementById('spdSliderVal').textContent = `${flightSpeed.toFixed(2)} m/s`;
+    });
+
+    // Init
+    document.getElementById('wsUrl').value = `ws://${window.location.hostname || 'localhost'}:9090`;
+    document.getElementById('reconnectBtn').onclick = connectRos;
+    buildWindowButtons();
+    drawAirspace();
+    drawAltitudeGauge();
+    reloadFpvStream();
+    connectRos();
+  </script>
+</body>
+</html>

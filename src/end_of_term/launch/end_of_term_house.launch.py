@@ -3,6 +3,7 @@
 
 import os
 
+from ament_index_python.packages import get_package_prefix
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import AppendEnvironmentVariable
@@ -17,19 +18,27 @@ def generate_launch_description():
     os.environ.setdefault('TURTLEBOT3_MODEL', 'waffle')
 
     pkg_end_of_term = get_package_share_directory('end_of_term')
+    pkg_end_of_term_prefix = get_package_prefix('end_of_term')
     pkg_tb3_gazebo = get_package_share_directory('turtlebot3_gazebo')
     pkg_gazebo_ros = get_package_share_directory('gazebo_ros')
 
-    # Ensure Gazebo can resolve both end_of_term custom models and turtlebot3 models
+    # Ensure Gazebo can resolve both end_of_term custom models/plugins and turtlebot3 models
     extra_model_paths = os.pathsep.join([
         os.path.join(pkg_end_of_term, 'models'),
         os.path.join(pkg_tb3_gazebo, 'models'),
     ])
+    extra_plugin_path = os.path.join(pkg_end_of_term_prefix, 'lib')
     existing_model_path = os.environ.get('GAZEBO_MODEL_PATH', '')
     if extra_model_paths not in existing_model_path:
         os.environ['GAZEBO_MODEL_PATH'] = (
             extra_model_paths + os.pathsep + existing_model_path
             if existing_model_path else extra_model_paths
+        )
+    existing_plugin_path = os.environ.get('GAZEBO_PLUGIN_PATH', '')
+    if extra_plugin_path not in existing_plugin_path:
+        os.environ['GAZEBO_PLUGIN_PATH'] = (
+            extra_plugin_path + os.pathsep + existing_plugin_path
+            if existing_plugin_path else extra_plugin_path
         )
 
     use_sim_time = LaunchConfiguration('use_sim_time', default='true')
@@ -87,6 +96,9 @@ def generate_launch_description():
         AppendEnvironmentVariable(
             name='GAZEBO_MODEL_PATH',
             value=extra_model_paths),
+        AppendEnvironmentVariable(
+            name='GAZEBO_PLUGIN_PATH',
+            value=extra_plugin_path),
         gzserver_cmd,
         gzclient_cmd,
         robot_state_publisher_cmd,

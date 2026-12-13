@@ -601,6 +601,7 @@
       <div class="sub">ROS2 Humble · SLAM · AMCL · Nav2 (A* / DWB / Pure Pursuit) · Multi-Robot · Local LLM AI Agent (Live Model Switch)</div>
     </div>
     <div class="conn-bar">
+      <a href="drone.html" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;background:rgba(124,58,237,0.85);border:1px solid #c4b5fd;color:#fff;text-decoration:none;font-weight:700;font-size:0.82rem;">🚁 無人機專屬控制介面</a>
       <input id="wsUrl" type="text" value="" />
       <button id="reconnectBtn" class="primary">Reconnect</button>
       <span id="connBadge" class="badge err">Disconnected</span>
@@ -623,6 +624,7 @@
           <span><i class="dot" style="background:#f97316;"></i>Leader (Robot 1 / AMCL)</span>
           <span><i class="dot" style="background:#06b6d4;"></i>Follower (Robot 2)</span>
           <span><i class="dot" style="background:#22c55e;"></i>Patrol (Robot 3 / 雙向交會)</span>
+          <span><i class="dot" style="background:#ec4899;"></i>Drone (UAV 無人機)</span>
           <span><i class="dot" style="background:#14b8a6;"></i>Global Path (/plan)</span>
           <span><i class="dot" style="background:#eab308;"></i>Rooms 1~9 Targets</span>
         </div>
@@ -873,6 +875,7 @@
     let followerPose = null;
     let patrolPose = null;
     let patrolStatus = null;
+    let dronePose = null;
     let globalPlan = [];
     let activeRoomId = -1;
     let followerEnabled = true;
@@ -1037,6 +1040,16 @@
           updatePoseText();
           drawScene();
         } catch (_) {}
+      });
+
+      // Subscribe to Drone odom (read-only indicator on ground dashboard)
+      const droneSub = new ROSLIB.Topic({
+        ros, name: '/drone/odom', messageType: 'nav_msgs/msg/Odometry', throttle_rate: 200
+      });
+      droneSub.subscribe((msg) => {
+        const p = msg.pose.pose;
+        dronePose = { x: p.position.x, y: p.position.y, z: p.position.z, yaw: quatToYaw(p.orientation) };
+        drawScene();
       });
 
       // Subscribe to Nav2 Global Plan
@@ -1610,6 +1623,7 @@
       }
       if (followerPose) drawRobot(followerPose, '#06b6d4', 'Follower (R2)');
       if (leaderPose) drawRobot(leaderPose, '#f97316', 'Leader (R1)');
+      if (dronePose) drawRobot(dronePose, '#ec4899', `Drone (${dronePose.z.toFixed(1)}m)`);
     }
 
     // Click room markers directly on map canvas

@@ -1,0 +1,413 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="end_of_term_drone">
+    <static>false</static>
+    <pose>0 0 0 0 0 0</pose>
+
+    <link name="base_link">
+      <inertial>
+        <mass>0.96</mass>
+        <inertia>
+          <ixx>0.015</ixx>
+          <ixy>0.0</ixy>
+          <ixz>0.0</ixz>
+          <iyy>0.015</iyy>
+          <iyz>0.0</iyz>
+          <izz>0.025</izz>
+        </inertia>
+      </inertial>
+
+      <!-- Smooth upright cylindrical collision envelope (r=0.21m, h=0.14m):
+           - Diameter 0.42m easily passes through 0.90m doorways and 1.15~2.55m windows
+           - Height 0.14m easily passes through 1.20m tall windows (z=0.50~1.70m)
+           - Low friction prevents corner snagging against walls/window frames -->
+      <collision name="drone_collision">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.21</radius>
+            <length>0.14</length>
+          </cylinder>
+        </geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>0.04</mu>
+              <mu2>0.04</mu2>
+            </ode>
+          </friction>
+          <bounce>
+            <restitution_coefficient>0.0</restitution_coefficient>
+            <threshold>1000.0</threshold>
+          </bounce>
+          <contact>
+            <ode>
+              <kp>1e5</kp>
+              <kd>50.0</kd>
+              <max_vel>0.5</max_vel>
+              <min_depth>0.001</min_depth>
+            </ode>
+          </contact>
+        </surface>
+      </collision>
+
+      <!-- Central dark carbon fuselage -->
+      <visual name="chassis_body">
+        <pose>0 0 0.004 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.15 0.12 0.046</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.10 0.12 0.18 1.0</ambient>
+          <diffuse>0.15 0.18 0.25 1.0</diffuse>
+          <specular>0.3 0.3 0.35 1.0</specular>
+        </material>
+      </visual>
+
+      <!-- Vivid Magenta-Violet Canopy (high visibility from top-down camera) -->
+      <visual name="canopy_top">
+        <pose>-0.005 0 0.036 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.115 0.095 0.024</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.72 0.10 0.48 1.0</ambient>
+          <diffuse>0.92 0.16 0.62 1.0</diffuse>
+          <emissive>0.22 0.03 0.16 1.0</emissive>
+        </material>
+      </visual>
+
+      <!-- Front heading LED + FPV Camera Gimbal Pod -->
+      <visual name="front_camera_pod">
+        <pose>0.092 0 0.002 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.038 0.048 0.032</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.08 0.08 0.10 1.0</ambient>
+          <diffuse>0.12 0.12 0.16 1.0</diffuse>
+        </material>
+      </visual>
+
+      <visual name="front_heading_led">
+        <pose>0.098 0 0.028 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.028 0.056 0.012</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.05 0.90 1.0 1.0</ambient>
+          <diffuse>0.10 0.95 1.0 1.0</diffuse>
+          <emissive>0.15 0.85 1.0 1.0</emissive>
+        </material>
+      </visual>
+
+      <!-- Diagonal X-Frame Arms -->
+      <visual name="arm_diag_1">
+        <pose>0 0 0.008 0 0 0.785398</pose>
+        <geometry>
+          <box>
+            <size>0.31 0.022 0.016</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.22 0.25 0.32 1.0</ambient>
+          <diffuse>0.30 0.35 0.44 1.0</diffuse>
+        </material>
+      </visual>
+
+      <visual name="arm_diag_2">
+        <pose>0 0 0.008 0 0 -0.785398</pose>
+        <geometry>
+          <box>
+            <size>0.31 0.022 0.016</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.22 0.25 0.32 1.0</ambient>
+          <diffuse>0.30 0.35 0.44 1.0</diffuse>
+        </material>
+      </visual>
+
+      <!-- 4 Motor Pods (Front = Bright Cyan LEDs, Rear = Bright Amber/Red LEDs) -->
+      <visual name="motor_fl">
+        <pose>0.108 0.108 0.018 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.020</radius><length>0.032</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.05 0.80 0.95 1.0</ambient>
+          <diffuse>0.08 0.92 1.0 1.0</diffuse>
+          <emissive>0.05 0.45 0.60 1.0</emissive>
+        </material>
+      </visual>
+
+      <visual name="motor_fr">
+        <pose>0.108 -0.108 0.018 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.020</radius><length>0.032</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.05 0.80 0.95 1.0</ambient>
+          <diffuse>0.08 0.92 1.0 1.0</diffuse>
+          <emissive>0.05 0.45 0.60 1.0</emissive>
+        </material>
+      </visual>
+
+      <visual name="motor_rl">
+        <pose>-0.108 0.108 0.018 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.020</radius><length>0.032</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.95 0.22 0.28 1.0</ambient>
+          <diffuse>1.0 0.30 0.35 1.0</diffuse>
+          <emissive>0.45 0.08 0.10 1.0</emissive>
+        </material>
+      </visual>
+
+      <visual name="motor_rr">
+        <pose>-0.108 -0.108 0.018 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.020</radius><length>0.032</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.95 0.22 0.28 1.0</ambient>
+          <diffuse>1.0 0.30 0.35 1.0</diffuse>
+          <emissive>0.45 0.08 0.10 1.0</emissive>
+        </material>
+      </visual>
+
+      <!-- Subtle translucent rotor disc halos for instant top-down silhouette visibility -->
+      <visual name="rotor_disc_fl">
+        <pose>0.108 0.108 0.034 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.078</radius><length>0.004</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.10 0.85 1.0 0.30</ambient>
+          <diffuse>0.10 0.85 1.0 0.30</diffuse>
+        </material>
+      </visual>
+
+      <visual name="rotor_disc_fr">
+        <pose>0.108 -0.108 0.034 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.078</radius><length>0.004</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.10 0.85 1.0 0.30</ambient>
+          <diffuse>0.10 0.85 1.0 0.30</diffuse>
+        </material>
+      </visual>
+
+      <visual name="rotor_disc_rl">
+        <pose>-0.108 0.108 0.034 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.078</radius><length>0.004</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.95 0.35 0.65 0.30</ambient>
+          <diffuse>0.95 0.35 0.65 0.30</diffuse>
+        </material>
+      </visual>
+
+      <visual name="rotor_disc_rr">
+        <pose>-0.108 -0.108 0.034 0 0 0</pose>
+        <geometry>
+          <cylinder><radius>0.078</radius><length>0.004</length></cylinder>
+        </geometry>
+        <material>
+          <ambient>0.95 0.35 0.65 0.30</ambient>
+          <diffuse>0.95 0.35 0.65 0.30</diffuse>
+        </material>
+      </visual>
+
+      <!-- Landing Skids (purely visual, tucked inside [-0.07, +0.07] collision height) -->
+      <visual name="skid_left">
+        <pose>0 0.068 -0.056 0 0 0</pose>
+        <geometry><box><size>0.17 0.012 0.012</size></box></geometry>
+        <material>
+          <ambient>0.18 0.20 0.25 1.0</ambient>
+          <diffuse>0.25 0.28 0.35 1.0</diffuse>
+        </material>
+      </visual>
+
+      <visual name="skid_right">
+        <pose>0 -0.068 -0.056 0 0 0</pose>
+        <geometry><box><size>0.17 0.012 0.012</size></box></geometry>
+        <material>
+          <ambient>0.18 0.20 0.25 1.0</ambient>
+          <diffuse>0.25 0.28 0.35 1.0</diffuse>
+        </material>
+      </visual>
+
+      <visual name="strut_fl">
+        <pose>0.045 0.058 -0.034 0 0 0</pose>
+        <geometry><box><size>0.012 0.012 0.044</size></box></geometry>
+        <material><ambient>0.2 0.22 0.28 1</ambient><diffuse>0.28 0.30 0.36 1</diffuse></material>
+      </visual>
+      <visual name="strut_fr">
+        <pose>0.045 -0.058 -0.034 0 0 0</pose>
+        <geometry><box><size>0.012 0.012 0.044</size></box></geometry>
+        <material><ambient>0.2 0.22 0.28 1</ambient><diffuse>0.28 0.30 0.36 1</diffuse></material>
+      </visual>
+      <visual name="strut_rl">
+        <pose>-0.045 0.058 -0.034 0 0 0</pose>
+        <geometry><box><size>0.012 0.012 0.044</size></box></geometry>
+        <material><ambient>0.2 0.22 0.28 1</ambient><diffuse>0.28 0.30 0.36 1</diffuse></material>
+      </visual>
+      <visual name="strut_rr">
+        <pose>-0.045 -0.058 -0.034 0 0 0</pose>
+        <geometry><box><size>0.012 0.012 0.044</size></box></geometry>
+        <material><ambient>0.2 0.22 0.28 1</ambient><diffuse>0.28 0.30 0.36 1</diffuse></material>
+      </visual>
+
+      <!-- Onboard Forward FPV Camera (320x240 @ 10 Hz -> /drone/camera/image_raw) -->
+      <sensor name="drone_fpv_camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <visualize>false</visualize>
+        <pose>0.115 0 0.005 0 0.08 0</pose>
+        <camera name="fpv">
+          <horizontal_fov>1.39626</horizontal_fov>
+          <image>
+            <width>320</width>
+            <height>240</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>40.0</far>
+          </clip>
+        </camera>
+        <plugin name="drone_camera_plugin" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/drone</namespace>
+          </ros>
+          <camera_name>camera</camera_name>
+          <frame_name>drone/camera_link</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+
+    <!-- 4 Visual Spinning Propellers (no collision; driven smoothly by drone physics plugin) -->
+    <link name="rotor_fl">
+      <pose>0.108 0.108 0.040 0 0 0</pose>
+      <inertial>
+        <mass>0.01</mass>
+        <inertia><ixx>1e-5</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-5</iyy><iyz>0</iyz><izz>2e-5</izz></inertia>
+      </inertial>
+      <visual name="blade_a">
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+      <visual name="blade_b">
+        <pose>0 0 0 0 0 1.5708</pose>
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+    </link>
+
+    <link name="rotor_fr">
+      <pose>0.108 -0.108 0.040 0 0 0</pose>
+      <inertial>
+        <mass>0.01</mass>
+        <inertia><ixx>1e-5</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-5</iyy><iyz>0</iyz><izz>2e-5</izz></inertia>
+      </inertial>
+      <visual name="blade_a">
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+      <visual name="blade_b">
+        <pose>0 0 0 0 0 1.5708</pose>
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+    </link>
+
+    <link name="rotor_rl">
+      <pose>-0.108 0.108 0.040 0 0 0</pose>
+      <inertial>
+        <mass>0.01</mass>
+        <inertia><ixx>1e-5</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-5</iyy><iyz>0</iyz><izz>2e-5</izz></inertia>
+      </inertial>
+      <visual name="blade_a">
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+      <visual name="blade_b">
+        <pose>0 0 0 0 0 1.5708</pose>
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+    </link>
+
+    <link name="rotor_rr">
+      <pose>-0.108 -0.108 0.040 0 0 0</pose>
+      <inertial>
+        <mass>0.01</mass>
+        <inertia><ixx>1e-5</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-5</iyy><iyz>0</iyz><izz>2e-5</izz></inertia>
+      </inertial>
+      <visual name="blade_a">
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+      <visual name="blade_b">
+        <pose>0 0 0 0 0 1.5708</pose>
+        <geometry><box><size>0.145 0.018 0.004</size></box></geometry>
+        <material><ambient>0.95 0.95 0.98 1</ambient><diffuse>0.98 0.98 1.0 1</diffuse></material>
+      </visual>
+    </link>
+
+    <joint name="rotor_fl_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_fl</child>
+      <axis><xyz>0 0 1</xyz></axis>
+    </joint>
+    <joint name="rotor_fr_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_fr</child>
+      <axis><xyz>0 0 1</xyz></axis>
+    </joint>
+    <joint name="rotor_rl_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_rl</child>
+      <axis><xyz>0 0 1</xyz></axis>
+    </joint>
+    <joint name="rotor_rr_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>rotor_rr</child>
+      <axis><xyz>0 0 1</xyz></axis>
+    </joint>
+
+    <!-- Custom ODE-Respecting Flight Controller Plugin -->
+    <plugin name="end_of_term_drone_flight_controller" filename="libend_of_term_drone_plugin.so">
+      <ros>
+        <namespace>/drone</namespace>
+      </ros>
+      <base_link_name>base_link</base_link_name>
+      <odometry_frame>map</odometry_frame>
+      <robot_base_frame>drone/base_link</robot_base_frame>
+      <!-- Tallest wall in turtlebot3_house is exactly 2.50 m -->
+      <max_wall_height>2.50</max_wall_height>
+      <drone_half_height>0.07</drone_half_height>
+      <min_flight_z>0.18</min_flight_z>
+      <!-- Center of turtlebot3_house windows [0.50, 1.70] m -->
+      <takeoff_altitude>1.10</takeoff_altitude>
+      <max_xy_speed>1.80</max_xy_speed>
+      <max_z_speed>1.10</max_z_speed>
+      <max_yaw_rate>1.80</max_yaw_rate>
+      <geofence_x>14.0</geofence_x>
+      <geofence_y>12.0</geofence_y>
+      <start_airborne>true</start_airborne>
+    </plugin>
+  </model>
+</sdf>

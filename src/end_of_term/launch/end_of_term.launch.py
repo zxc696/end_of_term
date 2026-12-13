@@ -42,8 +42,10 @@ def generate_launch_description():
     controller = LaunchConfiguration('controller', default='dwb')
     enable_robot_2 = LaunchConfiguration('enable_robot_2', default='true')
     enable_robot_3 = LaunchConfiguration('enable_robot_3', default='true')
+    enable_drone = LaunchConfiguration('enable_drone', default='true')
     enable_web = LaunchConfiguration('enable_web', default='true')
     http_port = LaunchConfiguration('http_port', default='8088')
+    video_port = LaunchConfiguration('video_port', default='8089')
     enable_navigation_node = LaunchConfiguration('enable_navigation_node', default='true')
     enable_agent = LaunchConfiguration('enable_agent', default='true')
     llm_provider = LaunchConfiguration('llm_provider', default='ollama')
@@ -58,6 +60,10 @@ def generate_launch_description():
     r3_x_pose = LaunchConfiguration('r3_x_pose', default='2.90')
     r3_y_pose = LaunchConfiguration('r3_y_pose', default='0.40')
     r3_yaw = LaunchConfiguration('r3_yaw', default='3.14159')
+    drone_x_pose = LaunchConfiguration('drone_x_pose', default='-3.60')
+    drone_y_pose = LaunchConfiguration('drone_y_pose', default='3.80')
+    drone_z_pose = LaunchConfiguration('drone_z_pose', default='1.10')
+    drone_yaw = LaunchConfiguration('drone_yaw', default='1.5708')
 
     default_map = os.path.join(pkg_end_of_term, 'map', 'end_of_term_house.yaml')
     map_file = LaunchConfiguration('map', default=default_map)
@@ -256,12 +262,35 @@ def generate_launch_description():
         ],
     )
 
-    # 6. Web-based HMI Dashboard (HTTP :8088 + rosbridge :9090 + Chinese Voice Input)
+    # 5b. Quadcopter UAV Drone (/drone) — Wall-collision physics, window pass-through, 2.50m ceiling
+    drone_launch = TimerAction(
+        period=5.5,
+        actions=[
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    os.path.join(pkg_end_of_term, 'launch', 'end_of_term_drone.launch.py')
+                ),
+                launch_arguments={
+                    'use_sim_time': use_sim_time,
+                    'drone_x_pose': drone_x_pose,
+                    'drone_y_pose': drone_y_pose,
+                    'drone_z_pose': drone_z_pose,
+                    'drone_yaw': drone_yaw,
+                }.items(),
+                condition=IfCondition(enable_drone),
+            )
+        ],
+    )
+
+    # 6. Web-based HMI Dashboard (HTTP :8088 + rosbridge :9090 + Drone Console /drone.html + FPV :8089)
     web_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_end_of_term, 'launch', 'end_of_term_web.launch.py')
         ),
-        launch_arguments={'http_port': http_port}.items(),
+        launch_arguments={
+            'http_port': http_port,
+            'video_port': video_port,
+        }.items(),
         condition=IfCondition(enable_web),
     )
 
@@ -324,10 +353,16 @@ def generate_launch_description():
         DeclareLaunchArgument('r3_x_pose', default_value='2.90'),
         DeclareLaunchArgument('r3_y_pose', default_value='0.40'),
         DeclareLaunchArgument('r3_yaw', default_value='3.14159'),
+        DeclareLaunchArgument('drone_x_pose', default_value='-3.60'),
+        DeclareLaunchArgument('drone_y_pose', default_value='3.80'),
+        DeclareLaunchArgument('drone_z_pose', default_value='1.10'),
+        DeclareLaunchArgument('drone_yaw', default_value='1.5708'),
         DeclareLaunchArgument('enable_robot_2', default_value='true'),
         DeclareLaunchArgument('enable_robot_3', default_value='true'),
+        DeclareLaunchArgument('enable_drone', default_value='true'),
         DeclareLaunchArgument('enable_web', default_value='true'),
         DeclareLaunchArgument('http_port', default_value='8088'),
+        DeclareLaunchArgument('video_port', default_value='8089'),
         DeclareLaunchArgument('enable_navigation_node', default_value='true'),
         DeclareLaunchArgument('enable_agent', default_value='true'),
         DeclareLaunchArgument('llm_provider', default_value='ollama'),
@@ -339,6 +374,7 @@ def generate_launch_description():
         nav_controller_node,
         robot_2_group,
         robot_3_group,
+        drone_launch,
         web_launch,
         agent_launch,
         teleop_terminal,

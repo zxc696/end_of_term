@@ -17,6 +17,8 @@ find_package(nav2_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
+find_package(gazebo_dev REQUIRED)
+find_package(gazebo_ros REQUIRED)
 
 add_executable(end_of_term_navigation src/end_of_term_navigation.cpp)
 ament_target_dependencies(end_of_term_navigation
@@ -66,6 +68,24 @@ ament_target_dependencies(end_of_term_tf_monitor
   tf2_ros
 )
 
+add_library(end_of_term_drone_plugin SHARED src/end_of_term_drone_plugin.cpp)
+ament_target_dependencies(end_of_term_drone_plugin
+  rclcpp
+  std_msgs
+  geometry_msgs
+  nav_msgs
+  tf2_ros
+  gazebo_dev
+  gazebo_ros
+)
+
+install(TARGETS
+  end_of_term_drone_plugin
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
+
 install(TARGETS
   end_of_term_navigation
   end_of_term_follower
@@ -80,6 +100,7 @@ ament_python_install_package(end_of_term_agent)
 install(PROGRAMS
   scripts/end_of_term_web_server.py
   scripts/end_of_term_teleop.py
+  scripts/end_of_term_drone_teleop.py
   scripts/end_of_term_agent_node.py
   scripts/end_of_term_agent_cli.py
   DESTINATION lib/${PROJECT_NAME}
