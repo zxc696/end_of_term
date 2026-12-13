@@ -13,8 +13,8 @@ public:
   : Node("end_of_term_wall_follower")
   {
     this->declare_parameter<double>("safety_distance", 0.50);
-    this->declare_parameter<double>("forward_speed", 0.20);
-    this->declare_parameter<double>("turn_speed", 0.55);
+    this->declare_parameter<double>("forward_speed", 0.34);
+    this->declare_parameter<double>("turn_speed", 0.85);
 
     safety_distance_ = this->get_parameter("safety_distance").as_double();
     forward_speed_ = this->get_parameter("forward_speed").as_double();

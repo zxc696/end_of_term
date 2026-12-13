@@ -1,13 +1,14 @@
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cmath>
+#include <deque>
 #include <iomanip>
 #include <iostream>
 #include <map>
 #include <memory>
 #include <mutex>
-#include <queue>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@
 #include <termios.h>
 #include <unistd.h>
 
+#include <geometry_msgs/msg/pose_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <nav2_msgs/action/navigate_to_pose.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -92,10 +94,11 @@ public:
   : Node("end_of_term_navigation")
   {
     this->declare_parameter<double>("safety_distance", 0.50);
-    this->declare_parameter<double>("forward_speed", 0.18);
-    this->declare_parameter<double>("turn_speed", 0.55);
-    this->declare_parameter<double>("back_speed", -0.10);
+    this->declare_parameter<double>("forward_speed", 0.32);
+    this->declare_parameter<double>("turn_speed", 0.85);
+    this->declare_parameter<double>("back_speed", -0.16);
     this->declare_parameter<bool>("enable_keyboard", true);
+    this->declare_parameter<std::string>("default_mode", "TELEOP");
     this->declare_parameter<std::string>("default_controller", "DWB");
     this->declare_parameter<std::string>("default_planner", "AStar");
 
@@ -104,6 +107,19 @@ public:
     turn_speed_ = this->get_parameter("turn_speed").as_double();
     back_speed_ = this->get_parameter("back_speed").as_double();
     enable_keyboard_ = this->get_parameter("enable_keyboard").as_bool();
+
+    const std::string init_mode = this->get_parameter("default_mode").as_string();
+    if (init_mode == "AUTO" || init_mode == "auto") {
+      current_mode_ = ControlMode::AUTO;
+      status_message_ = "Ready in AUTO mode. Select Room 1-9 or switch mode.";
+    } else if (init_mode == "WALL_FOLLOW" || init_mode == "wall_follow") {
+      current_mode_ = ControlMode::WALL_FOLLOW;
+      nav_state_ = "AVOIDING";
+      status_message_ = "Ready in WALL_FOLLOW mode.";
+    } else {
+      current_mode_ = ControlMode::TELEOP;
+      status_message_ = "Ready in TELEOP (manual) mode. Use WASD/Arrows, or switch to AUTO / use AI Agent.";
+    }
 
     const std::string init_ctrl = this->get_parameter("default_controller").as_string();
     if (init_ctrl == "rpp" || init_ctrl == "RPP" || init_ctrl == "PurePursuit" ||
@@ -154,6 +170,14 @@ public:
     room_sub_ = this->create_subscription<std_msgs::msg::Int32>(
       "/room_num", 10,
       std::bind(&EndOfTermNavigationNode::roomCallback, this, std::placeholders::_1));
+
+    room_seq_sub_ = this->create_subscription<std_msgs::msg::String>(
+      "/end_of_term/room_sequence", 10,
+      std::bind(&EndOfTermNavigationNode::roomSequenceCallback, this, std::placeholders::_1));
+
+    custom_goal_sub_ = this->create_subscription<geometry_msgs::msg::PoseStamped>(
+      "/end_of_term/custom_goal", 10,
+      std::bind(&EndOfTermNavigationNode::customGoalCallback, this, std::placeholders::_1));
 
     mode_sub_ = this->create_subscription<std_msgs::msg::String>(
       "/mode", 10,
@@ -302,6 +326,74 @@ private:
     }
   }
 
+  void roomSequenceCallback(const std_msgs::msg::String::SharedPtr msg)
+  {
+    std::vector<int> seq;
+    std::string token;
+    auto flushToken = [&]() {
+      if (token.empty()) {
+        return;
+      }
+      try {
+        const int id = std::stoi(token);
+        if (id >= 1 && id <= 9) {
+          seq.push_back(id);
+        }
+      } catch (const std::exception &) {
+      }
+      token.clear();
+    };
+    for (char c : msg->data) {
+      if (std::isdigit(static_cast<unsigned char>(c))) {
+        token.push_back(c);
+      } else {
+        flushToken();
+      }
+    }
+    flushToken();
+
+    if (seq.empty()) {
+      RCLCPP_WARN(this->get_logger(), "[TOPIC] Empty or invalid /end_of_term/room_sequence: '%s'",
+        msg->data.c_str());
+      return;
+    }
+    RCLCPP_INFO(this->get_logger(), "[TOPIC] Received custom room sequence (%zu rooms)", seq.size());
+    if (current_mode_ != ControlMode::AUTO) {
+      switchMode(ControlMode::AUTO, "Auto-switched to AUTO mode for custom room sequence");
+    }
+    startRoomSequence(seq);
+  }
+
+  void customGoalCallback(const geometry_msgs::msg::PoseStamped::SharedPtr msg)
+  {
+    const double x = msg->pose.position.x;
+    const double y = msg->pose.position.y;
+    const auto & q = msg->pose.orientation;
+    double yaw = 0.0;
+    if (std::hypot(q.x, q.y) + std::hypot(q.z, q.w) > 1e-6) {
+      yaw = std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+    }
+
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(yaw) ||
+      x < -7.1 || x > 7.1 || y < -4.9 || y > 5.1)
+    {
+      RCLCPP_WARN(this->get_logger(),
+        "[TOPIC] Rejected out-of-bounds /end_of_term/custom_goal: (%.2f, %.2f, %.2f)", x, y, yaw);
+      nav_state_ = "FAILED";
+      status_message_ = "Custom goal out of map bounds";
+      ++goal_sequence_id_;
+      publishStatus();
+      return;
+    }
+
+    RCLCPP_INFO(this->get_logger(),
+      "[TOPIC] Received /end_of_term/custom_goal: (%.2f, %.2f, yaw=%.2f)", x, y, yaw);
+    if (current_mode_ != ControlMode::AUTO) {
+      switchMode(ControlMode::AUTO, "Auto-switched to AUTO mode for custom pose goal");
+    }
+    startCustomPoseGoal(x, y, yaw);
+  }
+
   void controllerSelectorCallback(const std_msgs::msg::String::SharedPtr msg)
   {
     const std::string & v = msg->data;
@@ -408,7 +500,8 @@ private:
 
   void switchMode(ControlMode new_mode, const std::string & reason)
   {
-    if (current_mode_ == ControlMode::AUTO && new_mode != ControlMode::AUTO) {
+    const ControlMode prev_mode = current_mode_;
+    if (prev_mode == ControlMode::AUTO && new_mode != ControlMode::AUTO) {
       cancelNavigation(reason);
     }
     current_mode_ = new_mode;
@@ -417,7 +510,7 @@ private:
     kb_teleop_active_ = false;
     avoid_phase_ = AvoidPhase::FORWARD;
 
-    if (new_mode != ControlMode::AUTO) {
+    if (new_mode != ControlMode::AUTO || prev_mode == ControlMode::TELEOP) {
       stopRobot();
     }
 
@@ -442,9 +535,7 @@ private:
 
   void cancelNavigation(const std::string & reason)
   {
-    while (!room_queue_.empty()) {
-      room_queue_.pop();
-    }
+    room_queue_.clear();
     if (active_goal_handle_) {
       action_client_->async_cancel_goal(active_goal_handle_);
       active_goal_handle_.reset();
@@ -460,9 +551,18 @@ private:
 
   void startRoomRequest(int room_id)
   {
-    while (!room_queue_.empty()) {
-      room_queue_.pop();
+    if (room_id == 0) {
+      // Multi-room patrol sequence across the house
+      RCLCPP_INFO(this->get_logger(), "Starting Patrol Tour (Rooms 2->3->5->4->6->7->8->9)");
+      startRoomSequence({2, 3, 5, 4, 6, 7, 8, 9});
+    } else {
+      startRoomSequence({room_id});
     }
+  }
+
+  void startRoomSequence(const std::vector<int> & ids)
+  {
+    room_queue_.clear();
     if (active_goal_handle_) {
       // Cancel previous goal cleanly before dispatching the new sequence
       action_client_->async_cancel_goal(active_goal_handle_);
@@ -470,17 +570,28 @@ private:
       nav_active_ = false;
     }
 
-    if (room_id == 0) {
-      // Multi-room patrol sequence across the house
-      for (int id : {2, 3, 5, 4, 6, 7, 8, 9}) {
-        room_queue_.push(id);
+    for (int id : ids) {
+      if (rooms_.count(id) > 0) {
+        room_queue_.push_back(id);
       }
-      RCLCPP_INFO(this->get_logger(), "Starting Patrol Tour (Rooms 2->3->5->4->6->7->8->9)");
-    } else {
-      room_queue_.push(room_id);
     }
 
     dispatchNextQueuedRoom();
+  }
+
+  void startCustomPoseGoal(double x, double y, double yaw)
+  {
+    room_queue_.clear();
+    if (active_goal_handle_) {
+      action_client_->async_cancel_goal(active_goal_handle_);
+      active_goal_handle_.reset();
+      nav_active_ = false;
+    }
+
+    std::ostringstream name_oss;
+    name_oss << std::fixed << std::setprecision(2) << "Custom (" << x << ", " << y << ")";
+    RoomInfo custom_target{0, name_oss.str(), x, y, yaw};
+    sendPoseGoal(custom_target);
   }
 
   void dispatchNextQueuedRoom()
@@ -489,19 +600,8 @@ private:
       return;
     }
 
-    if (!action_client_->wait_for_action_server(std::chrono::seconds(2))) {
-      RCLCPP_ERROR(this->get_logger(), "Nav2 navigate_to_pose action server not available!");
-      nav_state_ = "FAILED";
-      status_message_ = "Nav2 action server unavailable";
-      while (!room_queue_.empty()) {
-        room_queue_.pop();
-      }
-      publishStatus();
-      return;
-    }
-
     const int next_id = room_queue_.front();
-    room_queue_.pop();
+    room_queue_.pop_front();
 
     auto it = rooms_.find(next_id);
     if (it == rooms_.end()) {
@@ -509,26 +609,43 @@ private:
       return;
     }
 
-    const RoomInfo & room = it->second;
+    sendPoseGoal(it->second);
+  }
+
+  void sendPoseGoal(const RoomInfo & target)
+  {
+    if (!action_client_->wait_for_action_server(std::chrono::seconds(2))) {
+      RCLCPP_ERROR(this->get_logger(), "Nav2 navigate_to_pose action server not available!");
+      ++goal_sequence_id_;
+      nav_state_ = "FAILED";
+      status_message_ = "Nav2 action server unavailable";
+      room_queue_.clear();
+      publishStatus();
+      return;
+    }
+
     auto goal_msg = NavigateToPose::Goal();
     goal_msg.pose.header.frame_id = "map";
     goal_msg.pose.header.stamp = this->now();
-    goal_msg.pose.pose.position.x = room.x;
-    goal_msg.pose.pose.position.y = room.y;
+    goal_msg.pose.pose.position.x = target.x;
+    goal_msg.pose.pose.position.y = target.y;
     goal_msg.pose.pose.position.z = 0.0;
 
     tf2::Quaternion q;
-    q.setRPY(0.0, 0.0, room.yaw);
+    q.setRPY(0.0, 0.0, target.yaw);
     goal_msg.pose.pose.orientation = tf2::toMsg(q);
 
-    active_room_id_ = room.id;
-    active_room_name_ = room.name;
-    target_x_ = room.x;
-    target_y_ = room.y;
+    active_room_id_ = target.id;
+    active_room_name_ = target.name;
+    target_x_ = target.x;
+    target_y_ = target.y;
     distance_remaining_ = 0.0;
     nav_active_ = true;
     nav_state_ = "NAVIGATING";
-    status_message_ = "Navigating to Room " + std::to_string(room.id) + " - " + room.name;
+    const std::string target_label = (target.id > 0)
+      ? ("Room " + std::to_string(target.id) + " - " + target.name)
+      : target.name;
+    status_message_ = "Navigating to " + target_label;
 
     // Re-assert active controller & planner before dispatching goal to Nav2 BT
     publishAlgorithmSelection();
@@ -536,27 +653,28 @@ private:
     const uint64_t seq_id = ++goal_sequence_id_;
 
     RCLCPP_INFO(this->get_logger(),
-      "Sending goal Room %d (%s) [%s + %s]: x=%.2f, y=%.2f, yaw=%.2f",
-      room.id, room.name.c_str(), active_planner_.c_str(), active_controller_.c_str(),
-      room.x, room.y, room.yaw);
+      "Sending goal #%lu %s [%s + %s]: x=%.2f, y=%.2f, yaw=%.2f",
+      static_cast<unsigned long>(seq_id), target_label.c_str(),
+      active_planner_.c_str(), active_controller_.c_str(),
+      target.x, target.y, target.yaw);
 
     auto send_goal_options = rclcpp_action::Client<NavigateToPose>::SendGoalOptions();
 
     send_goal_options.goal_response_callback =
-      [this, seq_id, room](const GoalHandleNavigateToPose::SharedPtr & goal_handle) {
+      [this, seq_id, target_label](const GoalHandleNavigateToPose::SharedPtr & goal_handle) {
         if (seq_id != goal_sequence_id_) {
           return;
         }
         if (!goal_handle) {
-          RCLCPP_ERROR(this->get_logger(), "Goal for Room %d was rejected by Nav2", room.id);
+          RCLCPP_ERROR(this->get_logger(), "Goal for %s was rejected by Nav2", target_label.c_str());
           nav_active_ = false;
           nav_state_ = "FAILED";
-          status_message_ = "Goal rejected for Room " + std::to_string(room.id);
+          status_message_ = "Goal rejected for " + target_label;
           publishStatus();
           return;
         }
         active_goal_handle_ = goal_handle;
-        RCLCPP_INFO(this->get_logger(), "Goal accepted by Nav2 for Room %d", room.id);
+        RCLCPP_INFO(this->get_logger(), "Goal accepted by Nav2 for %s", target_label.c_str());
       };
 
     send_goal_options.feedback_callback =
@@ -570,7 +688,7 @@ private:
       };
 
     send_goal_options.result_callback =
-      [this, seq_id, room](const GoalHandleNavigateToPose::WrappedResult & result) {
+      [this, seq_id, target_label](const GoalHandleNavigateToPose::WrappedResult & result) {
         if (seq_id != goal_sequence_id_) {
           return;
         }
@@ -581,7 +699,7 @@ private:
           case rclcpp_action::ResultCode::SUCCEEDED:
             distance_remaining_ = 0.0;
             nav_state_ = "SUCCEEDED";
-            status_message_ = "Arrived at Room " + std::to_string(room.id) + " - " + room.name;
+            status_message_ = "Arrived at " + target_label;
             RCLCPP_INFO(this->get_logger(), "%s", status_message_.c_str());
             publishStatus();
             if (!room_queue_.empty() && current_mode_ == ControlMode::AUTO) {
@@ -590,13 +708,13 @@ private:
             break;
           case rclcpp_action::ResultCode::CANCELED:
             nav_state_ = "CANCELED";
-            status_message_ = "Navigation to Room " + std::to_string(room.id) + " canceled";
+            status_message_ = "Navigation to " + target_label + " canceled";
             RCLCPP_WARN(this->get_logger(), "%s", status_message_.c_str());
             publishStatus();
             break;
           default:
             nav_state_ = "FAILED";
-            status_message_ = "Failed to reach Room " + std::to_string(room.id);
+            status_message_ = "Failed to reach " + target_label;
             RCLCPP_WARN(this->get_logger(), "%s", status_message_.c_str());
             publishStatus();
             break;
@@ -624,12 +742,15 @@ private:
       return;
     }
 
-    // Auto-switch to TELEOP if user presses movement keys directly
+    // Safety interlock: block manual movement keys when not in TELEOP mode (e.g., AUTO navigation)
     if (c == 'w' || c == 'W' || c == 's' || c == 'S' ||
       c == 'a' || c == 'A' || c == 'd' || c == 'D')
     {
       if (current_mode_ != ControlMode::TELEOP) {
-        switchMode(ControlMode::TELEOP, "Auto-switched to TELEOP on keyboard input");
+        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1500,
+          "[INTERLOCK] Manual control blocked in %s mode. Press 't' (TELEOP) or 'x'/Space (E-STOP) first.",
+          modeToString(current_mode_).c_str());
+        return;
       }
     }
 
@@ -652,10 +773,10 @@ private:
     }
 
     if (current_mode_ == ControlMode::TELEOP) {
-      constexpr double kLinStep = 0.05;
-      constexpr double kAngStep = 0.15;
-      constexpr double kMaxLin = 0.26;
-      constexpr double kMaxAng = 1.20;
+      constexpr double kLinStep = 0.08;
+      constexpr double kAngStep = 0.25;
+      constexpr double kMaxLin = 0.48;
+      constexpr double kMaxAng = 1.80;
       switch (c) {
         case 'w':
         case 'W':
@@ -768,6 +889,7 @@ private:
     oss << "{"
         << "\"mode\":\"" << modeToString(current_mode_) << "\","
         << "\"state\":\"" << escapeJson(nav_state_) << "\","
+        << "\"goal_seq\":" << goal_sequence_id_ << ","
         << "\"planner\":\"" << escapeJson(active_planner_) << "\","
         << "\"controller\":\"" << escapeJson(active_controller_) << "\","
         << "\"room\":" << active_room_id_ << ","
@@ -776,6 +898,14 @@ private:
         << "\"target_y\":" << target_y_ << ","
         << "\"distance_remaining\":" << distance_remaining_ << ","
         << "\"queued_count\":" << room_queue_.size() << ","
+        << "\"queued_rooms\":[";
+    for (size_t i = 0; i < room_queue_.size(); ++i) {
+      if (i > 0) {
+        oss << ",";
+      }
+      oss << room_queue_[i];
+    }
+    oss << "],"
         << "\"message\":\"" << escapeJson(status_message_) << "\""
         << "}";
 
@@ -790,6 +920,8 @@ private:
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr planner_sel_pub_;
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
   rclcpp::Subscription<std_msgs::msg::Int32>::SharedPtr room_sub_;
+  rclcpp::Subscription<std_msgs::msg::String>::SharedPtr room_seq_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr custom_goal_sub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr mode_sub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr controller_req_sub_;
   rclcpp::Subscription<std_msgs::msg::String>::SharedPtr planner_req_sub_;
@@ -799,10 +931,10 @@ private:
   rclcpp::TimerBase::SharedPtr status_timer_;
 
   std::map<int, RoomInfo> rooms_;
-  std::queue<int> room_queue_;
+  std::deque<int> room_queue_;
   uint64_t goal_sequence_id_{0};
 
-  ControlMode current_mode_{ControlMode::AUTO};
+  ControlMode current_mode_{ControlMode::TELEOP};
   AvoidPhase avoid_phase_{AvoidPhase::FORWARD};
   rclcpp::Time phase_start_time_{0, 0, RCL_ROS_TIME};
   double avoid_turn_sign_{1.0};
@@ -833,7 +965,7 @@ private:
   double target_y_{0.0};
   double distance_remaining_{0.0};
   std::string nav_state_{"IDLE"};
-  std::string status_message_{"Ready in AUTO mode. Select Room 1-9 or switch mode."};
+  std::string status_message_{"Ready in TELEOP (manual) mode. Use WASD/Arrows, or switch to AUTO / use AI Agent."};
 };
 
 int main(int argc, char ** argv)

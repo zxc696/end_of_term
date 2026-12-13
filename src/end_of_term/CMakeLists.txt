@@ -6,6 +6,7 @@ if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 find_package(ament_cmake REQUIRED)
+find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(std_msgs REQUIRED)
@@ -74,9 +75,13 @@ install(TARGETS
   DESTINATION lib/${PROJECT_NAME}
 )
 
+ament_python_install_package(end_of_term_agent)
+
 install(PROGRAMS
   scripts/end_of_term_web_server.py
   scripts/end_of_term_teleop.py
+  scripts/end_of_term_agent_node.py
+  scripts/end_of_term_agent_cli.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

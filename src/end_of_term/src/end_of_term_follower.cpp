@@ -25,10 +25,10 @@ public:
     this->declare_parameter<std::string>("cmd_vel_topic", "cmd_vel");
     this->declare_parameter<double>("follow_distance", 0.75);
     this->declare_parameter<double>("safety_distance", 0.42);
-    this->declare_parameter<double>("max_linear_vel", 0.22);
-    this->declare_parameter<double>("max_angular_vel", 1.20);
-    this->declare_parameter<double>("kp_linear", 0.55);
-    this->declare_parameter<double>("kp_angular", 1.60);
+    this->declare_parameter<double>("max_linear_vel", 0.44);
+    this->declare_parameter<double>("max_angular_vel", 1.80);
+    this->declare_parameter<double>("kp_linear", 0.85);
+    this->declare_parameter<double>("kp_angular", 1.90);
     this->declare_parameter<bool>("enabled", true);
 
     my_frame_ = this->get_parameter("my_frame").as_string();

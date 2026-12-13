@@ -104,8 +104,7 @@
     }
     .map-wrap {
       position: relative;
-      flex: 1;
-      min-height: 460px;
+      height: 460px;
       background: #0b1220;
       border-radius: 8px;
       border: 1px solid #334155;
@@ -113,6 +112,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
     #mapCanvas {
       width: 100%;
@@ -182,6 +186,15 @@
     }
     button:hover { background: #475569; transform: translateY(-1px); }
     button:active { transform: translateY(0); }
+    button:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+      transform: none;
+      background: #1e293b;
+      border-color: #334155;
+      color: #64748b;
+    }
+    button:disabled:hover { background: #1e293b; transform: none; }
     button.primary { background: var(--accent); border-color: var(--accent-light); }
     button.primary:hover { background: var(--accent-light); color: #042f2e; }
     button.active-mode { background: #0d9488; border-color: #5eead4; box-shadow: 0 0 0 2px rgba(94,234,212,0.3); }
@@ -264,13 +277,328 @@
       color: #94a3b8;
       line-height: 1.45;
     }
+
+    /* AI Agent & Chinese Voice Control Panel */
+    .agent-header-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .voice-bar {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .voice-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .voice-row select {
+      flex: 1;
+      min-width: 170px;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+    .voice-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0e7490;
+      border-color: #22d3ee;
+      min-width: 148px;
+      justify-content: center;
+    }
+    .voice-btn:hover { background: #0891b2; }
+    .voice-btn.recording {
+      background: #dc2626;
+      border-color: #f87171;
+      animation: pulseRec 1.1s infinite;
+    }
+    @keyframes pulseRec {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-meter-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 140px;
+    }
+    .mic-meter-bg {
+      flex: 1;
+      height: 8px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .mic-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.06s linear;
+    }
+    .voice-opts {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .voice-opts label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .voice-interim {
+      font-size: 0.78rem;
+      color: #67e8f9;
+      min-height: 18px;
+    }
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .quick-chip {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 500;
+    }
+    .quick-chip:hover {
+      border-color: #14b8a6;
+      color: #5eead4;
+      background: rgba(20, 184, 166, 0.14);
+    }
+    .agent-feed {
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px;
+      height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.83rem;
+    }
+    .chat-empty {
+      color: #64748b;
+      text-align: center;
+      margin: auto 0;
+      line-height: 1.6;
+      font-size: 0.82rem;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: #0f766e;
+      color: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 12px 12px 2px 12px;
+      max-width: 86%;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .msg-user .msg-meta {
+      font-size: 0.68rem;
+      opacity: 0.82;
+      margin-bottom: 2px;
+    }
+    .msg-assistant {
+      align-self: flex-start;
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f1f5f9;
+      padding: 9px 12px;
+      border-radius: 12px 12px 12px 2px;
+      max-width: 94%;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg-assistant.msg-err { border-color: #ef4444; background: rgba(127, 29, 29, 0.35); }
+    .msg-assistant.msg-sys { border-color: #eab308; background: rgba(113, 63, 18, 0.25); font-size: 0.78rem; }
+    .trace-box {
+      align-self: flex-start;
+      width: 96%;
+      background: #111c33;
+      border: 1px solid #283856;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+    .trace-box summary {
+      cursor: pointer;
+      color: #5eead4;
+      font-weight: 600;
+      user-select: none;
+    }
+    .trace-list {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.73rem;
+    }
+    .trace-item {
+      padding: 4px 6px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.7);
+      border-left: 3px solid #475569;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .trace-item.t-thought { border-left-color: #38bdf8; }
+    .trace-item.t-tool { border-left-color: #f59e0b; }
+    .trace-item.t-obs-ok { border-left-color: #22c55e; }
+    .trace-item.t-obs-err { border-left-color: #ef4444; }
+    .trace-item.t-prog { border-left-color: #14b8a6; color: #99f6e4; }
+    .agent-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .agent-input-row textarea {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: var(--text);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      line-height: 1.4;
+      resize: vertical;
+      min-height: 48px;
+      max-height: 120px;
+    }
+    .agent-input-row textarea:focus {
+      outline: none;
+      border-color: #14b8a6;
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25);
+    }
+    .queue-panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .queue-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: #5eead4;
+      font-weight: 700;
+    }
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 118px;
+      overflow-y: auto;
+      font-size: 0.77rem;
+    }
+    .queue-empty {
+      color: var(--muted);
+      font-size: 0.75rem;
+      line-height: 1.4;
+    }
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #1e293b;
+      border-left: 3px solid #64748b;
+      color: #e2e8f0;
+    }
+    .queue-item.q-active {
+      border-left-color: #22c55e;
+      background: rgba(34, 197, 94, 0.14);
+      color: #bbf7d0;
+    }
+    .queue-item .q-rm {
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      background: #334155;
+      border-color: #475569;
+    }
+    .queue-item .q-rm:hover { background: #dc2626; border-color: #ef4444; }
+    .ctx-cleared-note {
+      margin-top: 5px;
+      font-size: 0.71rem;
+      color: #94a3b8;
+      border-top: 1px dashed #334155;
+      padding-top: 4px;
+    }
+    .model-bar {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .model-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex: 1;
+    }
+    .model-pill {
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      border-radius: 999px;
+    }
+    .model-detail {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
       <h1>ROBOT DASHBOARD | end_of_term</h1>
-      <div class="sub">ROS2 Humble · Modified House SLAM · AMCL · Nav2 (A* / DWB / Pure Pursuit) · Multi-Robot Leader–Follower</div>
+      <div class="sub">ROS2 Humble · SLAM · AMCL · Nav2 (A* / DWB / Pure Pursuit) · Multi-Robot · Local LLM AI Agent (Live Model Switch)</div>
     </div>
     <div class="conn-bar">
       <input id="wsUrl" type="text" value="" />
@@ -280,24 +608,108 @@
   </header>
 
   <main>
-    <!-- Left: Interactive Map Canvas -->
-    <section class="card">
-      <div class="card-title">
-        <span>即時環境地圖與機器人狀態 (Live Map &amp; Trajectory)</span>
-        <span id="mapMeta" style="font-size:0.78rem; color:#94a3b8; font-weight:400;">Waiting for /map ...</span>
-      </div>
-      <div class="map-wrap">
-        <canvas id="mapCanvas" width="760" height="540"></canvas>
-        <div class="map-hint">提示：可直接點擊地圖上的房間標記 (R1~R9) 發送導航指令</div>
-      </div>
-      <div class="legend">
-        <span><i class="dot" style="background:#f97316;"></i>Leader (Robot 1 / AMCL)</span>
-        <span><i class="dot" style="background:#06b6d4;"></i>Follower (Robot 2)</span>
-        <span><i class="dot" style="background:#22c55e;"></i>Patrol (Robot 3 / 雙向交會)</span>
-        <span><i class="dot" style="background:#14b8a6;"></i>Global Path (/plan)</span>
-        <span><i class="dot" style="background:#eab308;"></i>Rooms 1~9 Targets</span>
-      </div>
-    </section>
+    <!-- Left Column: Interactive Map + Self-Built Local LLM AI Agent (Voice & Text) -->
+    <div class="left-col">
+      <section class="card">
+        <div class="card-title">
+          <span>即時環境地圖與機器人狀態 (Live Map &amp; Trajectory)</span>
+          <span id="mapMeta" style="font-size:0.78rem; color:#94a3b8; font-weight:400;">Waiting for /map ...</span>
+        </div>
+        <div class="map-wrap">
+          <canvas id="mapCanvas" width="760" height="500"></canvas>
+          <div class="map-hint">提示：可直接點擊地圖上的房間標記 (R1~R9) 發送導航指令</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#f97316;"></i>Leader (Robot 1 / AMCL)</span>
+          <span><i class="dot" style="background:#06b6d4;"></i>Follower (Robot 2)</span>
+          <span><i class="dot" style="background:#22c55e;"></i>Patrol (Robot 3 / 雙向交會)</span>
+          <span><i class="dot" style="background:#14b8a6;"></i>Global Path (/plan)</span>
+          <span><i class="dot" style="background:#eab308;"></i>Rooms 1~9 Targets</span>
+        </div>
+      </section>
+
+      <!-- Self-Built Local LLM AI Agent + Chinese Headset Voice Input -->
+      <section class="card">
+        <div class="card-title">
+          <span>AI 自建代理人與中文語音控制 (Local LLM Agent)</span>
+          <div class="agent-header-badges">
+            <span id="agentModelBadge" class="badge info">gemma3:4b</span>
+            <span id="agentStateBadge" class="badge warn">WAITING</span>
+          </div>
+        </div>
+
+        <!-- Live Local LLM Model Selector (gemma3:4b / llama3.2:3b / any Ollama model) -->
+        <div class="model-bar">
+          <div class="model-row">
+            <span style="font-size:0.78rem; color:#5eead4; font-weight:700;">🧠 模型即時切換</span>
+            <div id="modelBtnGroup" class="model-btn-group"></div>
+            <button id="btnRefreshModels" style="padding:5px 9px; font-size:0.76rem;" onclick="refreshOllamaModels()" title="重新查詢本機 Ollama 可用模型">🔄 更新模型</button>
+          </div>
+          <div id="agentModelDetail" class="model-detail">可於運行中免重啟即時切換本機 Ollama 模型（自動釋放舊模型記憶體並預熱新模型）。</div>
+        </div>
+
+        <!-- Microphone & Chinese Voice Bar -->
+        <div class="voice-bar">
+          <div class="voice-row">
+            <button id="btnVoice" class="voice-btn" onclick="toggleVoiceInput()">🎙️ 中文語音輸入</button>
+            <select id="micSelect" title="選擇麥克風裝置">
+              <option value="">🎙️ 系統預設麥克風（點擊語音或偵測麥克風後自動列舉）</option>
+            </select>
+            <button style="padding:6px 9px; font-size:0.78rem;" onclick="refreshMicrophones(true)" title="重新偵測麥克風">🔄 偵測麥克風</button>
+          </div>
+          <div class="voice-opts">
+            <div class="mic-meter-wrap">
+              <span>收音音量</span>
+              <div class="mic-meter-bg"><div id="micMeterFill" class="mic-meter-fill"></div></div>
+            </div>
+            <label><input type="checkbox" id="chkAutoSendVoice" checked /> 辨識完成自動送出</label>
+            <label><input type="checkbox" id="chkTtsReply" /> 🔊 語音回覆</label>
+          </div>
+          <div id="voiceInterim" class="voice-interim">就緒：請確認麥克風已設為系統輸入，點擊「中文語音輸入」或按 Alt+V 開始說話。</div>
+        </div>
+
+        <!-- One-Click Demo Prompts -->
+        <div class="quick-prompts">
+          <button class="quick-chip" onclick="sendAgentCommand('幫我去吃飯的地方，順便換成 Pure Pursuit', 'quick')">🍽️ 去餐廳＋Pure Pursuit</button>
+          <button class="quick-chip" onclick="sendAgentCommand('查詢三台機器人目前狀態，並帶我去離我最近的庭院', 'quick')">📍 查狀態＋最近庭院</button>
+          <button class="quick-chip" style="border-color:#14b8a6; color:#5eead4;" onclick="sendAgentBatch(['暫停 Robot 2 跟隨，帶我去左上臥室', '將區域控制器換成 Pure Pursuit，前往中央書房', '返回客廳起點，並恢復 Robot 2 跟隨'], 'quick')">📋 3指令依序排隊 (臥室→書房→起點)</button>
+          <button class="quick-chip" onclick="sendAgentCommand('依序巡檢北側的臥室與書房', 'quick')">🧭 自訂北側巡檢</button>
+          <button class="quick-chip" onclick="sendAgentCommand('導航到地圖座標 (0.0, 0.5)', 'quick')">🎯 自訂座標 (0, 0.5)</button>
+          <button class="quick-chip" style="border-color:#ef4444; color:#fca5a5;" onclick="sendAgentCommand('急停', 'quick')">🛑 語意急停</button>
+        </div>
+
+        <!-- Live Multi-Command FIFO Queue Panel -->
+        <div class="queue-panel">
+          <div class="queue-header">
+            <span>📋 指令佇列 (FIFO 依序執行 · 每筆完畢自動清除上下文)</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="queueCountBadge" class="badge info">待執行 0</span>
+              <button style="padding:3px 8px; font-size:0.72rem;" onclick="clearAgentQueue()" title="清空尚未執行的排隊指令">🧹 清空佇列</button>
+            </div>
+          </div>
+          <div id="queueList" class="queue-list">
+            <div class="queue-empty">佇列空閒：可一次輸入多行／用分號（；）分隔多個指令，或在執行中繼續送出／說出下一筆指令自動排隊執行。</div>
+          </div>
+        </div>
+
+        <!-- Live Chat + Collapsible ReAct Trace Feed -->
+        <div class="agent-feed" id="agentFeed">
+          <div class="chat-empty" id="agentEmptyHint">
+            本地語言模型（<b>gemma3:4b / llama3.2:3b</b>，可即時切換）與自建代理人就緒後，可一次下達單筆或多筆指令照順序執行。<br>
+            每筆指令執行完成後會自動清除上一輪上下文，維持高速低負擔推理。
+          </div>
+        </div>
+
+        <!-- Multi-Line Input & Controls -->
+        <div class="agent-input-row">
+          <textarea id="agentInput" rows="2" placeholder="輸入單筆或多筆指令（換行或用 ； 分隔可一次排隊多個指令｜Enter 送出，Shift+Enter 換行）"></textarea>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button id="btnAgentSend" class="primary" onclick="submitAgentInput()">送出 / 排隊</button>
+            <button class="danger" onclick="cancelAgentMission()" title="立即中止目前任務、清空佇列並取消導航">⏹ 全部中止</button>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <!-- Right: Status, Mode, Rooms, Teleop -->
     <div class="right-col">
@@ -310,7 +722,7 @@
         <div class="status-grid">
           <div class="stat-box">
             <div class="lbl">目前模式 / 演算法</div>
-            <div class="val" id="valMode">AUTO · AStar + DWB</div>
+            <div class="val" id="valMode">TELEOP · AStar + DWB</div>
           </div>
           <div class="stat-box">
             <div class="lbl">目標房間 / 剩餘距離</div>
@@ -336,8 +748,8 @@
       <section class="card">
         <div class="card-title"><span>模式切換 (Control Mode)</span></div>
         <div class="mode-row">
-          <button id="btnModeAuto" class="active-mode" onclick="sendMode('o')">AUTO 導航</button>
-          <button id="btnModeTeleop" onclick="sendMode('t')">TELEOP 手動</button>
+          <button id="btnModeAuto" onclick="sendMode('o')">AUTO 導航</button>
+          <button id="btnModeTeleop" class="active-mode" onclick="sendMode('t')">TELEOP 手動</button>
           <button id="btnModeWall" onclick="sendMode('v')">WALL 避障</button>
           <button class="danger" onclick="sendMode('x')">STOP 急停</button>
         </div>
@@ -384,19 +796,19 @@
         <div class="teleop-row">
           <div class="dpad">
             <button class="empty"></button>
-            <button id="btnKeyUp" onmousedown="startTeleop(0.22, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0.22, 0)" ontouchend="stopTeleop()">▲<br><span style="font-size:0.65rem;">W</span></button>
+            <button id="btnKeyUp" onmousedown="startTeleop(0.42, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0.42, 0)" ontouchend="stopTeleop()">▲<br><span style="font-size:0.65rem;">W</span></button>
             <button class="empty"></button>
-            <button id="btnKeyLeft" onmousedown="startTeleop(0, 0.85)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, 0.85)" ontouchend="stopTeleop()">◀<br><span style="font-size:0.65rem;">A</span></button>
+            <button id="btnKeyLeft" onmousedown="startTeleop(0, 1.35)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, 1.35)" ontouchend="stopTeleop()">◀<br><span style="font-size:0.65rem;">A</span></button>
             <button class="danger" onclick="emergencyStopTeleop()">■</button>
-            <button id="btnKeyRight" onmousedown="startTeleop(0, -0.85)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, -0.85)" ontouchend="stopTeleop()">▶<br><span style="font-size:0.65rem;">D</span></button>
+            <button id="btnKeyRight" onmousedown="startTeleop(0, -1.35)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(0, -1.35)" ontouchend="stopTeleop()">▶<br><span style="font-size:0.65rem;">D</span></button>
             <button class="empty"></button>
-            <button id="btnKeyDown" onmousedown="startTeleop(-0.18, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(-0.18, 0)" ontouchend="stopTeleop()">▼<br><span style="font-size:0.65rem;">S</span></button>
+            <button id="btnKeyDown" onmousedown="startTeleop(-0.32, 0)" onmouseup="stopTeleop()" onmouseleave="stopTeleop()" ontouchstart="startTeleop(-0.32, 0)" ontouchend="stopTeleop()">▼<br><span style="font-size:0.65rem;">S</span></button>
             <button class="empty"></button>
           </div>
           <div class="follower-ctrl">
             <button id="btnFollowerToggle" class="primary" onclick="toggleFollower()">Robot 2 跟隨：開啟 (ON)</button>
             <button id="btnPatrolToggle" class="primary" onclick="togglePatrol()">Robot 3 巡航交會：開啟 (ON)</button>
-            <div style="font-size:0.75rem; color:#94a3b8;">直接按鍵盤 <b>WASD / ↑↓←→</b> 即可移動（自動切換 TELEOP），按 <b>Space</b> 急停。</div>
+            <div id="teleopHint" style="font-size:0.75rem; color:#94a3b8;">防呆保護：僅在 <b>TELEOP 手動模式</b> 下可使用 <b>WASD / ↑↓←→</b> 與方向鍵盤；AUTO 自動導航或 AI 代理人接管時會自動鎖定手動控制（<b>Space / ■</b> 急停永遠有效）。</div>
           </div>
         </div>
       </section>
@@ -430,10 +842,29 @@
     let patrolEnableTopic = null;
     let controllerSelTopic = null;
     let plannerSelTopic = null;
+    let agentInputTopic = null;
+    let agentCancelTopic = null;
+    let agentModelSelTopic = null;
 
     let activeController = 'DWB';
     let activePlanner = 'AStar';
-    let currentMode = 'AUTO';
+    let activeAgentModel = 'gemma3:4b';
+    let availableAgentModels = ['gemma3:4b', 'llama3.2:3b'];
+    let agentState = 'WAITING';
+    let currentMode = 'TELEOP';
+    let currentNavState = 'IDLE';
+    let lastInterlockLogAt = 0;
+
+    // AI Agent & Voice UI state
+    const missionTraceMap = new Map();
+    let voiceActive = false;
+    let speechRec = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let micStream = null;
+    let audioCtx = null;
+    let meterRafId = null;
+    let voiceInterimText = '';
 
     let mapData = null;
     let mapOffscreen = null;
@@ -529,6 +960,15 @@
       plannerSelTopic = new ROSLIB.Topic({
         ros, name: '/end_of_term/select_planner', messageType: 'std_msgs/msg/String'
       });
+      agentInputTopic = new ROSLIB.Topic({
+        ros, name: '/end_of_term/agent/input', messageType: 'std_msgs/msg/String'
+      });
+      agentCancelTopic = new ROSLIB.Topic({
+        ros, name: '/end_of_term/agent/cancel', messageType: 'std_msgs/msg/Bool'
+      });
+      agentModelSelTopic = new ROSLIB.Topic({
+        ros, name: '/end_of_term/agent/select_model', messageType: 'std_msgs/msg/String'
+      });
 
       // Subscribe to occupancy grid map
       const mapSub = new ROSLIB.Topic({
@@ -623,6 +1063,25 @@
           console.warn('Invalid status JSON:', e);
         }
       });
+
+      // Subscribe to Self-Built AI Agent status & live ReAct reasoning events
+      const agentStatusSub = new ROSLIB.Topic({
+        ros, name: '/end_of_term/agent/status', messageType: 'std_msgs/msg/String'
+      });
+      agentStatusSub.subscribe((msg) => {
+        try {
+          updateAgentStatusUI(JSON.parse(msg.data));
+        } catch (_) {}
+      });
+
+      const agentEventSub = new ROSLIB.Topic({
+        ros, name: '/end_of_term/agent/event', messageType: 'std_msgs/msg/String'
+      });
+      agentEventSub.subscribe((msg) => {
+        try {
+          handleAgentEvent(JSON.parse(msg.data));
+        } catch (_) {}
+      });
     }
 
     function updatePoseText() {
@@ -681,6 +1140,7 @@
       if (st.controller) activeController = st.controller;
       if (st.planner) activePlanner = st.planner;
       if (st.mode) currentMode = st.mode;
+      if (st.state) currentNavState = st.state;
       updateAlgorithmUI();
 
       document.getElementById('valMode').textContent =
@@ -691,6 +1151,9 @@
       if (st.room > 0) {
         const distTxt = st.state === 'NAVIGATING' ? ` (${st.distance_remaining.toFixed(2)}m)` : '';
         document.getElementById('valTarget').textContent = `Room ${st.room}${distTxt}`;
+      } else if (st.room === 0 && st.room_name) {
+        const distTxt = st.state === 'NAVIGATING' ? ` (${st.distance_remaining.toFixed(2)}m)` : '';
+        document.getElementById('valTarget').textContent = `${st.room_name}${distTxt}`;
       } else {
         document.getElementById('valTarget').textContent = '--';
       }
@@ -707,6 +1170,8 @@
       document.getElementById('btnModeTeleop').classList.toggle('active-mode', st.mode === 'TELEOP');
       document.getElementById('btnModeWall').classList.toggle('active-mode', st.mode === 'WALL_FOLLOW');
 
+      updateManualControlLockUI();
+
       ROOMS.forEach(r => {
         const el = document.getElementById(`room-btn-${r.id}`);
         if (el) el.classList.toggle('active-room', r.id === activeRoomId);
@@ -717,11 +1182,28 @@
     function sendMode(cmd) {
       if (!modeTopic) return;
       modeTopic.publish(new ROSLIB.Message({ data: cmd }));
+      if (cmd === 'o') {
+        currentMode = 'AUTO';
+      } else if (cmd === 't' || cmd === 'x') {
+        currentMode = 'TELEOP';
+        currentNavState = 'IDLE';
+      } else if (cmd === 'v') {
+        currentMode = 'WALL_FOLLOW';
+      }
+      document.getElementById('btnModeAuto').classList.toggle('active-mode', currentMode === 'AUTO');
+      document.getElementById('btnModeTeleop').classList.toggle('active-mode', currentMode === 'TELEOP');
+      document.getElementById('btnModeWall').classList.toggle('active-mode', currentMode === 'WALL_FOLLOW');
+      updateManualControlLockUI();
       addLog(`Sent /mode = '${cmd}'`);
     }
 
     function sendRoom(id) {
       if (!roomTopic) return;
+      currentMode = 'AUTO';
+      document.getElementById('btnModeAuto').classList.add('active-mode');
+      document.getElementById('btnModeTeleop').classList.remove('active-mode');
+      document.getElementById('btnModeWall').classList.remove('active-mode');
+      updateManualControlLockUI();
       roomTopic.publish(new ROSLIB.Message({ data: id }));
       addLog(id === 0 ? 'Started Patrol Tour (/room_num = 0)' : `Sent /room_num = ${id}`);
     }
@@ -748,14 +1230,46 @@
       }
     }
 
-    function ensureTeleopMode() {
-      if (currentMode !== 'TELEOP') {
-        currentMode = 'TELEOP';
-        if (modeTopic) {
-          modeTopic.publish(new ROSLIB.Message({ data: 't' }));
-          addLog('Auto-switched to TELEOP for manual control');
+    function isManualControlAllowed() {
+      return currentMode === 'TELEOP' && currentNavState !== 'NAVIGATING';
+    }
+
+    function notifyManualBlocked() {
+      const now = Date.now();
+      if (now - lastInterlockLogAt > 1500) {
+        lastInterlockLogAt = now;
+        addLog(`[防呆鎖定] 目前為 ${currentMode} 模式，自動導航期間禁止手動控制！請先切換 TELEOP 手動模式或按 STOP 急停。`);
+      }
+      const kbBadge = document.getElementById('kbBadge');
+      kbBadge.className = 'badge err';
+      kbBadge.textContent = `🔒 ${currentMode} 模式已鎖定手動控制（請切 TELEOP 或急停）`;
+    }
+
+    function updateManualControlLockUI() {
+      const allowed = isManualControlAllowed();
+      const dpadIds = ['btnKeyUp', 'btnKeyDown', 'btnKeyLeft', 'btnKeyRight'];
+      dpadIds.forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.disabled = !allowed;
+        btn.title = allowed
+          ? '手動移動控制 (TELEOP)'
+          : `防呆鎖定：目前為 ${currentMode} 模式，請先切換至 TELEOP 手動模式或按急停`;
+      });
+
+      if (!allowed) {
+        // Clear any held keys/timers cleanly WITHOUT publishing zero /cmd_vel over Nav2
+        pressedKeys.clear();
+        if (kbTeleopInterval) {
+          clearInterval(kbTeleopInterval);
+          kbTeleopInterval = null;
+        }
+        if (teleopInterval) {
+          clearInterval(teleopInterval);
+          teleopInterval = null;
         }
       }
+      updateKeyboardHighlights();
     }
 
     function publishTwist(lin, ang) {
@@ -767,54 +1281,76 @@
     }
 
     function startTeleop(lin, ang) {
-      ensureTeleopMode();
+      if (!isManualControlAllowed()) {
+        notifyManualBlocked();
+        return;
+      }
       stopTeleop(false);
       publishTwist(lin, ang);
-      teleopInterval = setInterval(() => publishTwist(lin, ang), 100);
+      teleopInterval = setInterval(() => {
+        if (!isManualControlAllowed()) {
+          stopTeleop(false);
+          return;
+        }
+        publishTwist(lin, ang);
+      }, 100);
     }
 
     function stopTeleop(sendZero = true) {
+      const wasActive = Boolean(teleopInterval);
       if (teleopInterval) {
         clearInterval(teleopInterval);
         teleopInterval = null;
       }
-      if (sendZero) publishTwist(0, 0);
+      if (sendZero && wasActive && isManualControlAllowed()) {
+        publishTwist(0, 0);
+      }
     }
 
     function emergencyStopTeleop() {
       pressedKeys.clear();
-      updateKeyboardHighlights();
       if (kbTeleopInterval) {
         clearInterval(kbTeleopInterval);
         kbTeleopInterval = null;
       }
-      stopTeleop(true);
+      if (teleopInterval) {
+        clearInterval(teleopInterval);
+        teleopInterval = null;
+      }
       sendMode('x');
+      publishTwist(0, 0);
+      updateManualControlLockUI();
     }
 
     function computeKeyboardVel() {
       let lin = 0.0;
       let ang = 0.0;
-      if (pressedKeys.has('up')) lin += 0.22;
-      if (pressedKeys.has('down')) lin -= 0.18;
-      if (pressedKeys.has('left')) ang += 0.85;
-      if (pressedKeys.has('right')) ang -= 0.85;
+      if (pressedKeys.has('up')) lin += 0.42;
+      if (pressedKeys.has('down')) lin -= 0.32;
+      if (pressedKeys.has('left')) ang += 1.35;
+      if (pressedKeys.has('right')) ang -= 1.35;
       return { lin, ang };
     }
 
     function updateKeyboardHighlights() {
-      document.getElementById('btnKeyUp').classList.toggle('active-mode', pressedKeys.has('up'));
-      document.getElementById('btnKeyDown').classList.toggle('active-mode', pressedKeys.has('down'));
-      document.getElementById('btnKeyLeft').classList.toggle('active-mode', pressedKeys.has('left'));
-      document.getElementById('btnKeyRight').classList.toggle('active-mode', pressedKeys.has('right'));
+      const allowed = isManualControlAllowed();
+      document.getElementById('btnKeyUp').classList.toggle('active-mode', allowed && pressedKeys.has('up'));
+      document.getElementById('btnKeyDown').classList.toggle('active-mode', allowed && pressedKeys.has('down'));
+      document.getElementById('btnKeyLeft').classList.toggle('active-mode', allowed && pressedKeys.has('left'));
+      document.getElementById('btnKeyRight').classList.toggle('active-mode', allowed && pressedKeys.has('right'));
       const kbBadge = document.getElementById('kbBadge');
-      if (pressedKeys.size > 0) {
+      if (!allowed) {
+        kbBadge.className = 'badge warn';
+        kbBadge.textContent = (currentMode === 'AUTO')
+          ? '🔒 自動導航模式：手動控制已鎖定'
+          : `🔒 ${currentMode} 模式：手動控制已鎖定`;
+      } else if (pressedKeys.size > 0) {
         const v = computeKeyboardVel();
         kbBadge.className = 'badge ok';
-        kbBadge.textContent = `鍵盤控制中 (${v.lin.toFixed(2)} m/s, ${v.ang.toFixed(2)} rad/s)`;
+        kbBadge.textContent = `手動控制中 (${v.lin.toFixed(2)} m/s, ${v.ang.toFixed(2)} rad/s)`;
       } else {
         kbBadge.className = 'badge info';
-        kbBadge.textContent = '鍵盤 WASD / 方向鍵就緒';
+        kbBadge.textContent = '手動模式：WASD / 方向鍵就緒';
       }
     }
 
@@ -829,7 +1365,12 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.altKey && (e.key === 'v' || e.key === 'V')) {
+        e.preventDefault();
+        toggleVoiceInput();
+        return;
+      }
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
       if (e.key === ' ' || e.key === 'x' || e.key === 'X') {
         e.preventDefault();
         emergencyStopTeleop();
@@ -838,15 +1379,18 @@
       const dir = mapKeyToDir(e);
       if (!dir) return;
       e.preventDefault();
+      if (!isManualControlAllowed()) {
+        notifyManualBlocked();
+        return;
+      }
       if (!pressedKeys.has(dir)) {
         pressedKeys.add(dir);
-        ensureTeleopMode();
         updateKeyboardHighlights();
         const v = computeKeyboardVel();
         publishTwist(v.lin, v.ang);
         if (!kbTeleopInterval) {
           kbTeleopInterval = setInterval(() => {
-            if (pressedKeys.size === 0) {
+            if (pressedKeys.size === 0 || !isManualControlAllowed()) {
               clearInterval(kbTeleopInterval);
               kbTeleopInterval = null;
               return;
@@ -859,10 +1403,12 @@
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
       const dir = mapKeyToDir(e);
       if (!dir) return;
-      pressedKeys.delete(dir);
+      const hadKey = pressedKeys.delete(dir);
       updateKeyboardHighlights();
+      if (!hadKey || !isManualControlAllowed()) return;
       if (pressedKeys.size === 0) {
         if (kbTeleopInterval) {
           clearInterval(kbTeleopInterval);
@@ -883,7 +1429,9 @@
           clearInterval(kbTeleopInterval);
           kbTeleopInterval = null;
         }
-        publishTwist(0, 0);
+        if (isManualControlAllowed()) {
+          publishTwist(0, 0);
+        }
       }
     });
 
@@ -1079,10 +1627,618 @@
       }
     });
 
+    // =========================================================================
+    // Self-Built Local LLM AI Agent + Chinese Headset Voice Input
+    // =========================================================================
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderModelButtons() {
+      const grp = document.getElementById('modelBtnGroup');
+      if (!grp) return;
+      const busy = (agentState === 'SWITCHING_MODEL' || agentState === 'WARMING_UP');
+      const list = Array.from(new Set([
+        ...availableAgentModels,
+        ...(activeAgentModel ? [activeAgentModel] : [])
+      ])).filter(Boolean);
+
+      grp.innerHTML = '';
+      list.forEach((m) => {
+        const btn = document.createElement('button');
+        btn.className = 'model-pill' + (m === activeAgentModel ? ' active-mode' : '');
+        btn.textContent = (m === activeAgentModel) ? `✓ ${m}` : m;
+        btn.disabled = busy;
+        btn.onclick = () => selectAgentModel(m);
+        grp.appendChild(btn);
+      });
+      const refBtn = document.getElementById('btnRefreshModels');
+      if (refBtn) refBtn.disabled = busy;
+    }
+
+    function selectAgentModel(modelName) {
+      if (!modelName) return;
+      if (!agentModelSelTopic) {
+        appendChatBubble('msg-assistant msg-err', '❗ 尚未連線至 ROSBridge (:9090)，無法切換模型。');
+        return;
+      }
+      if (modelName === activeAgentModel && agentState === 'READY') {
+        addLog(`Already using local LLM model: ${modelName}`);
+        return;
+      }
+      agentState = 'SWITCHING_MODEL';
+      document.getElementById('agentModelDetail').textContent = `🔄 正在請求切換模型至 ${modelName} ...`;
+      renderModelButtons();
+      agentModelSelTopic.publish(new ROSLIB.Message({ data: modelName }));
+      addLog(`[Agent] Requested live model switch -> ${modelName}`);
+    }
+
+    function refreshOllamaModels() {
+      if (!agentModelSelTopic) return;
+      agentModelSelTopic.publish(new ROSLIB.Message({ data: '__REFRESH__' }));
+      addLog('[Agent] Refreshing Ollama model list...');
+    }
+
+    function renderQueuePanel(activeCmd, queueList) {
+      const listEl = document.getElementById('queueList');
+      const countBadge = document.getElementById('queueCountBadge');
+      if (!listEl || !countBadge) return;
+
+      const q = Array.isArray(queueList) ? queueList : [];
+      const activeCount = activeCmd ? 1 : 0;
+      countBadge.textContent = activeCount > 0 ? `執行中 1 · 排隊 ${q.length}` : `待執行 ${q.length}`;
+      countBadge.className = 'badge ' + (activeCount > 0 || q.length > 0 ? 'warn' : 'info');
+
+      if (!activeCmd && q.length === 0) {
+        listEl.innerHTML = '<div class="queue-empty">佇列空閒：可一次輸入多行／用分號（；）分隔多個指令，或在執行中繼續送出／說出下一筆指令自動排隊執行。</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      if (activeCmd) {
+        const row = document.createElement('div');
+        row.className = 'queue-item q-active';
+        row.innerHTML = `<span><b>▶ 執行中：</b>${escapeHtml(activeCmd.text)}</span>`;
+        listEl.appendChild(row);
+      }
+      q.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'queue-item';
+        const span = document.createElement('span');
+        span.innerHTML = `<b>#${idx + 1}</b> ${escapeHtml(item.text)}`;
+        const rmBtn = document.createElement('button');
+        rmBtn.className = 'q-rm';
+        rmBtn.textContent = '✕';
+        rmBtn.title = '移除此排隊指令';
+        rmBtn.onclick = () => removeQueueItem(item.id);
+        row.appendChild(span);
+        row.appendChild(rmBtn);
+        listEl.appendChild(row);
+      });
+    }
+
+    function updateAgentStatusUI(st) {
+      const badge = document.getElementById('agentStateBadge');
+      const modelBadge = document.getElementById('agentModelBadge');
+      const detailEl = document.getElementById('agentModelDetail');
+      const state = st.state || 'UNKNOWN';
+      agentState = state;
+      if (st.model) activeAgentModel = st.model;
+      if (Array.isArray(st.available_models) && st.available_models.length > 0) {
+        availableAgentModels = st.available_models;
+      }
+
+      badge.textContent = state;
+      badge.className = 'badge ' + (
+        state === 'READY' ? 'ok' :
+        state === 'OFFLINE' || state === 'ERROR' ? 'err' :
+        state === 'THINKING' || state === 'WAITING_NAV' || state === 'ACTING' || state === 'WARMING_UP' || state === 'SWITCHING_MODEL' ? 'warn' : 'info'
+      );
+      const latTxt = st.last_latency_ms > 0 ? ` · ${(st.last_latency_ms / 1000).toFixed(1)}s` : '';
+      modelBadge.textContent = `${activeAgentModel}${latTxt} · 單指令自動清除`;
+      modelBadge.title = st.detail || '';
+      if (detailEl && st.detail) {
+        detailEl.textContent = st.detail;
+      }
+      renderModelButtons();
+      renderQueuePanel(st.active_command || null, st.queue || []);
+    }
+
+    function scrollAgentFeed() {
+      const feed = document.getElementById('agentFeed');
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function hideAgentEmptyHint() {
+      const hint = document.getElementById('agentEmptyHint');
+      if (hint) hint.remove();
+    }
+
+    function getOrCreateTraceList(missionId) {
+      if (missionTraceMap.has(missionId)) {
+        return missionTraceMap.get(missionId);
+      }
+      hideAgentEmptyHint();
+      const feed = document.getElementById('agentFeed');
+      const details = document.createElement('details');
+      details.className = 'trace-box';
+      details.open = true;
+      const summary = document.createElement('summary');
+      summary.textContent = `🧠 代理人推理與執行追蹤 (#${missionId})`;
+      const list = document.createElement('div');
+      list.className = 'trace-list';
+      details.appendChild(summary);
+      details.appendChild(list);
+      feed.appendChild(details);
+      const entry = { details, summary, list, progressNode: null, stepCount: 0 };
+      missionTraceMap.set(missionId, entry);
+      scrollAgentFeed();
+      return entry;
+    }
+
+    function appendChatBubble(cls, html) {
+      hideAgentEmptyHint();
+      const feed = document.getElementById('agentFeed');
+      const div = document.createElement('div');
+      div.className = cls;
+      div.innerHTML = html;
+      feed.appendChild(div);
+      scrollAgentFeed();
+    }
+
+    function speakReplyIfEnabled(text) {
+      const chk = document.getElementById('chkTtsReply');
+      if (!chk || !chk.checked || !('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-TW';
+        utter.rate = 1.05;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function handleAgentEvent(ev) {
+      const type = ev.type;
+      const mid = ev.mission_id || 'misc';
+
+      if (type === 'mission_start') {
+        const srcIcon = ev.source === 'voice' ? '🎙️ 語音' : (ev.source === 'quick' ? '⚡ 快捷' : (ev.source === 'cli' ? '💻 CLI' : '⌨️ 文字'));
+        const mTag = ev.model ? ` · ${escapeHtml(ev.model)}` : '';
+        appendChatBubble(
+          'msg-user',
+          `<div class="msg-meta">${srcIcon}${mTag} · ${new Date().toLocaleTimeString()}</div>${escapeHtml(ev.text)}`
+        );
+        getOrCreateTraceList(mid);
+        addLog(`[Agent] Mission #${mid} (${ev.model || activeAgentModel}): ${ev.text}`);
+        return;
+      }
+
+      if (type === 'thought') {
+        const trace = getOrCreateTraceList(mid);
+        trace.stepCount = Math.max(trace.stepCount, ev.step || 1);
+        const tag = ev.fast_path ? '⚡ 安全快道 <10ms' : `${((ev.latency_ms || 0) / 1000).toFixed(2)}s`;
+        const remHtml = (ev.remaining && ev.remaining !== '無')
+          ? `<br><span style="color:#94a3b8;">📋 剩餘計畫：${escapeHtml(ev.remaining)}</span>` : '';
+        const item = document.createElement('div');
+        item.className = 'trace-item t-thought';
+        item.innerHTML = `<b>💭 Step ${ev.step} 思考 (${tag})：</b>${escapeHtml(ev.thought)}${remHtml}`;
+        trace.list.appendChild(item);
+        trace.progressNode = null;
+        scrollAgentFeed();
+        return;
+      }
+
+      if (type === 'tool_call') {
+        const trace = getOrCreateTraceList(mid);
+        const argsStr = ev.args && Object.keys(ev.args).length > 0 ? JSON.stringify(ev.args) : '{}';
+        const item = document.createElement('div');
+        item.className = 'trace-item t-tool';
+        item.innerHTML = `<b>🛠️ 呼叫工具：</b><code>${escapeHtml(ev.action)}(${escapeHtml(argsStr)})</code>`;
+        trace.list.appendChild(item);
+        scrollAgentFeed();
+        return;
+      }
+
+      if (type === 'nav_progress') {
+        const trace = getOrCreateTraceList(mid);
+        const p = ev.progress || {};
+        const meetTag = p.meeting_detected ? ' · ⚠️ 與 Robot 3 雙向交會避讓中' : '';
+        const text = `🧭 導航中：${p.room_name || ''} ｜ 剩餘 ${(p.distance_remaining_m || 0).toFixed(2)}m ｜ ${p.planner}+${p.controller} (${(p.elapsed_sec || 0).toFixed(0)}s)${meetTag}`;
+        if (!trace.progressNode) {
+          trace.progressNode = document.createElement('div');
+          trace.progressNode.className = 'trace-item t-prog';
+          trace.list.appendChild(trace.progressNode);
+        }
+        trace.progressNode.textContent = text;
+        scrollAgentFeed();
+        return;
+      }
+
+      if (type === 'observation') {
+        const trace = getOrCreateTraceList(mid);
+        const res = ev.result || {};
+        const ok = !!res.ok;
+        const summary = res.message || res.error || JSON.stringify(res).slice(0, 180);
+        const meetNote = res.meeting_detected ? '（途中與 Robot 3 雙向交會通過）' : '';
+        const item = document.createElement('div');
+        item.className = 'trace-item ' + (ok ? 't-obs-ok' : 't-obs-err');
+        item.innerHTML = `<b>📡 ROS2 觀測 (${ok ? '✅ 成功' : '❌ 失敗'})：</b>${escapeHtml(summary)}${escapeHtml(meetNote)}`;
+        trace.list.appendChild(item);
+        trace.progressNode = null;
+        scrollAgentFeed();
+        return;
+      }
+
+      if (type === 'final_answer') {
+        const trace = missionTraceMap.get(mid);
+        if (trace) {
+          const sec = ((ev.total_ms || 0) / 1000).toFixed(1);
+          trace.summary.textContent = `✅ 推理與執行完成 (#${mid} · ${trace.stepCount || ev.step || 1} 步 · ${sec}s)`;
+        }
+        const reply = ev.reply || '任務已完成。';
+        const clearedHtml = ev.context_cleared
+          ? '<div class="ctx-cleared-note">🧹 已自動清除本指令上下文，下一筆指令將以全新精簡上下文執行。</div>' : '';
+        appendChatBubble(
+          'msg-assistant',
+          `<b>🤖 AI 代理人：</b><br>${escapeHtml(reply).replace(/\n/g, '<br>')}${clearedHtml}`
+        );
+        speakReplyIfEnabled(reply);
+        addLog(`[Agent] Done #${mid}: ${reply.slice(0, 80)}`);
+        return;
+      }
+
+      if (type === 'aborted') {
+        appendChatBubble('msg-assistant msg-sys', `⏹ <b>任務中止：</b>${escapeHtml(ev.message || '已中止')}`);
+        addLog(`[Agent] Aborted: ${ev.message || ''}`);
+        return;
+      }
+
+      if (type === 'error') {
+        appendChatBubble('msg-assistant msg-err', `❗ <b>代理人錯誤：</b>${escapeHtml(ev.message || '未知錯誤')}`);
+        addLog(`[Agent Error] ${ev.message || ''}`);
+        return;
+      }
+
+      if (type === 'system') {
+        appendChatBubble('msg-assistant msg-sys', `ℹ️ ${escapeHtml(ev.message || '')}`);
+      }
+    }
+
+    function sendAgentCommand(text, source = 'text') {
+      const trimmed = (text || '').trim();
+      if (!trimmed) return;
+      if (!agentInputTopic) {
+        appendChatBubble('msg-assistant msg-err', '❗ 尚未連線至 ROSBridge (:9090)，無法送出指令給代理人。');
+        return;
+      }
+      agentInputTopic.publish(new ROSLIB.Message({
+        data: JSON.stringify({ text: trimmed, source })
+      }));
+    }
+
+    function sendAgentBatch(commands, source = 'quick') {
+      if (!Array.isArray(commands) || commands.length === 0) return;
+      if (!agentInputTopic) {
+        appendChatBubble('msg-assistant msg-err', '❗ 尚未連線至 ROSBridge (:9090)，無法送出指令給代理人。');
+        return;
+      }
+      agentInputTopic.publish(new ROSLIB.Message({
+        data: JSON.stringify({ commands, source })
+      }));
+    }
+
+    function submitAgentInput() {
+      const inp = document.getElementById('agentInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      sendAgentCommand(val, 'text');
+    }
+
+    function cancelAgentMission() {
+      if (agentCancelTopic) {
+        agentCancelTopic.publish(new ROSLIB.Message({ data: true }));
+      }
+      addLog('Sent /end_of_term/agent/cancel = true (abort active + clear queue)');
+    }
+
+    function clearAgentQueue() {
+      if (agentInputTopic) {
+        agentInputTopic.publish(new ROSLIB.Message({
+          data: JSON.stringify({ command: 'clear_queue' })
+        }));
+      }
+    }
+
+    function removeQueueItem(itemId) {
+      if (!itemId || !agentInputTopic) return;
+      agentInputTopic.publish(new ROSLIB.Message({
+        data: JSON.stringify({ command: 'remove_queue_item', id: itemId })
+      }));
+    }
+
+    // --- Headset Microphone Enumeration & Live Audio Volume Meter ---
+
+    async function refreshMicrophones(requestPerm = false) {
+      const sel = document.getElementById('micSelect');
+      const statusEl = document.getElementById('voiceInterim');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+        statusEl.textContent = '⚠️ 請透過 http://localhost:8088/ 開啟網頁以啟用麥克風權限。';
+        return;
+      }
+      try {
+        if (requestPerm && navigator.mediaDevices.getUserMedia) {
+          const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
+          tmp.getTracks().forEach(t => t.stop());
+        }
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter(d => d.kind === 'audioinput');
+        const prevVal = sel.value;
+        sel.innerHTML = '';
+        if (mics.length === 0) {
+          sel.innerHTML = '<option value="">未偵測到麥克風裝置</option>';
+          return;
+        }
+        let headsetId = '';
+        mics.forEach((d, idx) => {
+          const opt = document.createElement('option');
+          opt.value = d.deviceId;
+          const label = d.label || `麥克風裝置 #${idx + 1}（按偵測麥克風以授權名稱）`;
+          opt.textContent = `🎙️ ${label}`;
+          sel.appendChild(opt);
+          const low = label.toLowerCase();
+          if (!headsetId && (low.includes('headset') || low.includes('usb') || low.includes('bluetooth') || low.includes('hands-free') || low.includes('耳機'))) {
+            headsetId = d.deviceId;
+          }
+        });
+        if (prevVal && mics.some(d => d.deviceId === prevVal)) {
+          sel.value = prevVal;
+        } else if (headsetId) {
+          sel.value = headsetId;
+        }
+        if (requestPerm) {
+          statusEl.textContent = `✅ 已偵測到 ${mics.length} 個麥克風輸入裝置。`;
+        }
+      } catch (err) {
+        statusEl.textContent = `⚠️ 無法存取麥克風：${err.message || err}`;
+      }
+    }
+
+    async function startMicMeter() {
+      stopMicMeter();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return null;
+      const deviceId = document.getElementById('micSelect').value;
+      const audioConstraints = deviceId
+        ? { deviceId: { exact: deviceId }, echoCancellation: true, noiseSuppression: true }
+        : { echoCancellation: true, noiseSuppression: true };
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        // Refresh labels once mic permission is granted
+        refreshMicrophones(false);
+        const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextCls();
+        const src = audioCtx.createMediaStreamSource(micStream);
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.frequencyBinCount);
+        const fill = document.getElementById('micMeterFill');
+
+        const tick = () => {
+          if (!voiceActive) {
+            fill.style.width = '0%';
+            return;
+          }
+          analyser.getByteTimeDomainData(buf);
+          let sumSq = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const v = (buf[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / buf.length);
+          const pct = Math.min(100, Math.round(rms * 380));
+          fill.style.width = `${pct}%`;
+          meterRafId = requestAnimationFrame(tick);
+        };
+        tick();
+        return micStream;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function stopMicMeter() {
+      if (meterRafId) {
+        cancelAnimationFrame(meterRafId);
+        meterRafId = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch (_) {}
+        audioCtx = null;
+      }
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+      }
+      const fill = document.getElementById('micMeterFill');
+      if (fill) fill.style.width = '0%';
+    }
+
+    function setVoiceUIState(active, hintText) {
+      voiceActive = active;
+      const btn = document.getElementById('btnVoice');
+      btn.classList.toggle('recording', active);
+      btn.textContent = active ? '⏹ 停止收音 (說話中)' : '🎙️ 中文語音輸入';
+      if (hintText !== undefined) {
+        document.getElementById('voiceInterim').textContent = hintText;
+      }
+    }
+
+    function finalizeVoiceTranscript(finalText) {
+      const cleaned = (finalText || '').trim();
+      const inp = document.getElementById('agentInput');
+      if (!cleaned) {
+        document.getElementById('voiceInterim').textContent = '未偵測到有效語音內容，請對著麥克風再試一次。';
+        return;
+      }
+      inp.value = cleaned;
+      const autoSend = document.getElementById('chkAutoSendVoice').checked;
+      if (autoSend) {
+        document.getElementById('voiceInterim').textContent = `✅ 辨識完成並已送出：「${cleaned}」`;
+        inp.value = '';
+        sendAgentCommand(cleaned, 'voice');
+      } else {
+        document.getElementById('voiceInterim').textContent = `✅ 辨識完成：「${cleaned}」（請按送出）`;
+        inp.focus();
+      }
+    }
+
+    async function toggleVoiceInput() {
+      if (voiceActive) {
+        stopVoiceInput();
+        return;
+      }
+
+      const SpeechRecCls = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRecCls) {
+        // Primary: Chrome/Edge native Chinese Web Speech API + live headset mic volume meter
+        setVoiceUIState(true, '🎙️ 正在啟動麥克風，請說出中文指令...');
+        await startMicMeter();
+        voiceInterimText = '';
+
+        try {
+          speechRec = new SpeechRecCls();
+          speechRec.lang = 'zh-TW';
+          speechRec.continuous = false;
+          speechRec.interimResults = true;
+          speechRec.maxAlternatives = 1;
+
+          let finalTranscript = '';
+          speechRec.onstart = () => {
+            document.getElementById('voiceInterim').textContent = '🎙️ 收音中（繁體中文 zh-TW），請說話...';
+          };
+          speechRec.onresult = (event) => {
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const seg = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript += seg;
+              } else {
+                interim += seg;
+              }
+            }
+            voiceInterimText = (finalTranscript + interim).trim();
+            document.getElementById('voiceInterim').textContent = `🎙️ 辨識中：「${voiceInterimText}」`;
+            document.getElementById('agentInput').value = voiceInterimText;
+          };
+          speechRec.onerror = (event) => {
+            const errMap = {
+              'not-allowed': '麥克風權限遭拒，請在瀏覽器網址列允許麥克風存取。',
+              'no-speech': '沒有偵測到聲音，請確認麥克風沒有靜音且設為預設輸入。',
+              'audio-capture': '無法擷取麥克風音訊，請檢查麥克風連線。',
+              'network': '瀏覽器語音服務網路連線失敗（請確認網路或改用離線 STT）。',
+            };
+            const msg = errMap[event.error] || `語音辨識錯誤：${event.error}`;
+            setVoiceUIState(false, `⚠️ ${msg}`);
+            stopMicMeter();
+          };
+          speechRec.onend = () => {
+            const textToUse = (finalTranscript || voiceInterimText).trim();
+            setVoiceUIState(false);
+            stopMicMeter();
+            if (textToUse) {
+              finalizeVoiceTranscript(textToUse);
+            }
+          };
+          speechRec.start();
+        } catch (err) {
+          setVoiceUIState(false, `⚠️ 啟動語音辨識失敗：${err.message || err}`);
+          stopMicMeter();
+        }
+        return;
+      }
+
+      // Fallback for Firefox / browsers without Web Speech API: record headset mic -> POST /api/stt
+      if (!navigator.mediaDevices || !window.MediaRecorder) {
+        setVoiceUIState(false, '⚠️ 此瀏覽器不支援語音輸入，請使用 Google Chrome 開啟 http://localhost:8088/');
+        return;
+      }
+
+      setVoiceUIState(true, '🎙️ 錄音中（Firefox/離線模式），說完後請再點一次「停止收音」...');
+      const stream = await startMicMeter();
+      if (!stream) {
+        setVoiceUIState(false, '⚠️ 無法開啟麥克風，請確認瀏覽器麥克風權限。');
+        return;
+      }
+      recordedChunks = [];
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus') ? 'audio/ogg;codecs=opus' : '');
+      mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        stopMicMeter();
+        const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+        document.getElementById('voiceInterim').textContent = '⏳ 正在將錄音送至本機伺服器轉文字...';
+        try {
+          const resp = await fetch('/api/stt', {
+            method: 'POST',
+            headers: { 'Content-Type': blob.type || 'audio/webm' },
+            body: blob,
+          });
+          const data = await resp.json();
+          if (data.ok) {
+            finalizeVoiceTranscript(data.text);
+          } else {
+            document.getElementById('voiceInterim').textContent = `⚠️ ${data.error || '語音轉文字失敗'}`;
+          }
+        } catch (err) {
+          document.getElementById('voiceInterim').textContent = `⚠️ 傳送音訊失敗：${err.message || err}`;
+        }
+      };
+      mediaRecorder.start();
+    }
+
+    function stopVoiceInput() {
+      voiceActive = false;
+      const btn = document.getElementById('btnVoice');
+      btn.classList.remove('recording');
+      btn.textContent = '🎙️ 中文語音輸入';
+      if (speechRec) {
+        try { speechRec.stop(); } catch (_) {}
+        speechRec = null;
+      }
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try { mediaRecorder.stop(); } catch (_) {}
+      } else {
+        stopMicMeter();
+      }
+    }
+
     // Init UI
     document.getElementById('wsUrl').value = `ws://${window.location.hostname || 'localhost'}:9090`;
     document.getElementById('reconnectBtn').onclick = connectRos;
+    document.getElementById('agentInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitAgentInput();
+      }
+    });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+      navigator.mediaDevices.addEventListener('devicechange', () => refreshMicrophones(false));
+    }
+    refreshMicrophones(false);
     buildRoomButtons();
+    renderModelButtons();
+    updateManualControlLockUI();
     drawScene();
     connectRos();
   </script>

@@ -7,8 +7,9 @@ Launches:
   3. Room, Mode & Algorithm Controller Node (end_of_term_navigation)
   4. Multi-Robot Follower (Robot 2 cyan/orange Waffle + TF2 Leader-Follower node)
   5. Autonomous Patrol Robot (Robot 3 emerald-green Waffle for bidirectional meeting / 雙向交會)
-  6. Web-based HMI Dashboard (rosbridge_websocket :9090 + HTTP Server :8088)
-  7. Interactive Keyboard Teleop Terminal (optional, auto-enabled on desktop) + RViz2
+  6. Web-based HMI Dashboard (rosbridge_websocket :9090 + HTTP Server :8088 + Chinese Voice)
+  7. Self-Built Local LLM AI Agent (end_of_term_agent using Ollama gemma3:4b)
+  8. Interactive Keyboard Teleop Terminal (optional, auto-enabled on desktop) + RViz2
 """
 
 import os
@@ -44,6 +45,11 @@ def generate_launch_description():
     enable_web = LaunchConfiguration('enable_web', default='true')
     http_port = LaunchConfiguration('http_port', default='8088')
     enable_navigation_node = LaunchConfiguration('enable_navigation_node', default='true')
+    enable_agent = LaunchConfiguration('enable_agent', default='true')
+    llm_provider = LaunchConfiguration('llm_provider', default='ollama')
+    llm_url = LaunchConfiguration('llm_url', default='http://127.0.0.1:11434')
+    llm_model = LaunchConfiguration('llm_model', default='gemma3:4b')
+    warmup_agent = LaunchConfiguration('warmup_agent', default='true')
 
     x_pose = LaunchConfiguration('x_pose', default='-3.0')
     y_pose = LaunchConfiguration('y_pose', default='1.0')
@@ -171,8 +177,10 @@ def generate_launch_description():
                                 'cmd_vel_topic': 'cmd_vel',
                                 'follow_distance': 0.75,
                                 'safety_distance': 0.42,
-                                'max_linear_vel': 0.22,
-                                'max_angular_vel': 1.20,
+                                'max_linear_vel': 0.44,
+                                'max_angular_vel': 1.80,
+                                'kp_linear': 0.85,
+                                'kp_angular': 1.90,
                             }],
                             output='screen',
                         ),
@@ -234,7 +242,8 @@ def generate_launch_description():
                             parameters=[{
                                 'use_sim_time': use_sim_time,
                                 'my_frame': 'robot_3/base_footprint',
-                                'cruise_speed': 0.20,
+                                'cruise_speed': 0.36,
+                                'max_angular_vel': 1.50,
                                 'meeting_detect_dist': 1.25,
                                 'yield_dist': 0.52,
                                 'obstacle_dist': 0.45,
@@ -247,7 +256,7 @@ def generate_launch_description():
         ],
     )
 
-    # 6. Web-based HMI Dashboard (HTTP :8088 + rosbridge :9090)
+    # 6. Web-based HMI Dashboard (HTTP :8088 + rosbridge :9090 + Chinese Voice Input)
     web_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(pkg_end_of_term, 'launch', 'end_of_term_web.launch.py')
@@ -256,7 +265,27 @@ def generate_launch_description():
         condition=IfCondition(enable_web),
     )
 
-    # 7. Interactive Keyboard Teleop Window (only when desktop GUI is active)
+    # 7. Self-Built Local LLM AI Agent (Ollama gemma3:4b)
+    agent_launch = TimerAction(
+        period=5.0,
+        actions=[
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    os.path.join(pkg_end_of_term, 'launch', 'end_of_term_agent.launch.py')
+                ),
+                launch_arguments={
+                    'use_sim_time': use_sim_time,
+                    'llm_provider': llm_provider,
+                    'llm_url': llm_url,
+                    'llm_model': llm_model,
+                    'warmup_on_start': warmup_agent,
+                }.items(),
+                condition=IfCondition(enable_agent),
+            )
+        ],
+    )
+
+    # 8. Interactive Keyboard Teleop Window (only when desktop GUI is active)
     teleop_terminal = TimerAction(
         period=5.0,
         actions=[
@@ -300,11 +329,17 @@ def generate_launch_description():
         DeclareLaunchArgument('enable_web', default_value='true'),
         DeclareLaunchArgument('http_port', default_value='8088'),
         DeclareLaunchArgument('enable_navigation_node', default_value='true'),
+        DeclareLaunchArgument('enable_agent', default_value='true'),
+        DeclareLaunchArgument('llm_provider', default_value='ollama'),
+        DeclareLaunchArgument('llm_url', default_value='http://127.0.0.1:11434'),
+        DeclareLaunchArgument('llm_model', default_value='gemma3:4b'),
+        DeclareLaunchArgument('warmup_agent', default_value='true'),
         house_launch,
         nav2_launch,
         nav_controller_node,
         robot_2_group,
         robot_3_group,
         web_launch,
+        agent_launch,
         teleop_terminal,
     ])

@@ -44,8 +44,8 @@ public:
     this->declare_parameter<std::string>("my_frame", "robot_3/base_footprint");
     this->declare_parameter<std::vector<std::string>>(
       "peer_frames", std::vector<std::string>{"base_footprint", "robot_2/base_footprint"});
-    this->declare_parameter<double>("cruise_speed", 0.20);
-    this->declare_parameter<double>("max_angular_vel", 1.00);
+    this->declare_parameter<double>("cruise_speed", 0.36);
+    this->declare_parameter<double>("max_angular_vel", 1.50);
     this->declare_parameter<double>("meeting_detect_dist", 1.25);
     this->declare_parameter<double>("yield_dist", 0.52);
     this->declare_parameter<double>("obstacle_dist", 0.45);
@@ -255,9 +255,9 @@ private:
         status_msg_ = "雙向交會禮讓避障 (Yielding to " + peer.frame + ")";
       } else {
         // Right-hand passing rule: slow down and veer right (unless right wall is too close)
-        cmd.linear.x = 0.11;
+        cmd.linear.x = 0.18;
         const double pass_dir = (side_right >= 0.48) ? -1.0 : 1.0;
-        cmd.angular.z = pass_dir * 0.62;
+        cmd.angular.z = pass_dir * 0.78;
         status_msg_ = "雙向交會靠右繞行 (Passing " + peer.frame + ")";
       }
       RCLCPP_INFO_THROTTLE(this->get_logger(), *this->get_clock(), 1500,
@@ -295,12 +295,12 @@ private:
     const double yaw_err = normalizeAngle(desired_yaw - yaw_);
 
     if (std::abs(yaw_err) > 0.45) {
-      cmd.linear.x = 0.02;
-      cmd.angular.z = std::clamp(1.4 * yaw_err, -max_angular_vel_, max_angular_vel_);
+      cmd.linear.x = 0.04;
+      cmd.angular.z = std::clamp(1.6 * yaw_err, -max_angular_vel_, max_angular_vel_);
     } else {
-      const double speed = std::clamp(0.45 * dist_to_wp, 0.09, cruise_speed_);
+      const double speed = std::clamp(0.70 * dist_to_wp, 0.14, cruise_speed_);
       cmd.linear.x = speed;
-      cmd.angular.z = std::clamp(1.4 * yaw_err, -max_angular_vel_, max_angular_vel_);
+      cmd.angular.z = std::clamp(1.6 * yaw_err, -max_angular_vel_, max_angular_vel_);
     }
 
     std::ostringstream oss;
